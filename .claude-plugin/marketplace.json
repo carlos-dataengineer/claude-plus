@@ -1,0 +1,20 @@
+{
+  "name": "claude-plus",
+  "owner": {
+    "name": "carlos-dataengineer",
+    "url": "https://github.com/carlos-dataengineer"
+  },
+  "metadata": {
+    "description": "Claude+: uso eficiente do Claude (Sonnet executa, Opus aconselha, Haiku nos subagentes).",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "claude-plus",
+      "source": "./",
+      "description": "Skill eficiencia-plus, subagentes explorador, executor-testes e revisor, e a regra padrão ativa em toda sessão.",
+      "version": "1.0.0",
+      "category": "productivity"
+    }
+  ]
+}

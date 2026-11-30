@@ -1,0 +1,13 @@
+{
+  "name": "claude-plus",
+  "version": "1.0.0",
+  "description": "Claude+: Sonnet executa, Opus aconselha, Haiku nos subagentes. Skill de uso eficiente do Claude (modelos, advisor, subagentes, cache e custo), três subagentes prontos e a regra padrão ativa em toda sessão.",
+  "author": {
+    "name": "carlos-dataengineer",
+    "url": "https://github.com/carlos-dataengineer"
+  },
+  "homepage": "https://github.com/carlos-dataengineer/claude-plus",
+  "repository": "https://github.com/carlos-dataengineer/claude-plus",
+  "license": "MIT",
+  "keywords": ["advisor", "subagentes", "custo", "tokens", "prompt-cache", "pt-br", "skill"]
+}
