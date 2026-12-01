@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] - 2026-12-01
+
+### Adicionado
+- Painel com movimento de monitoramento: partículas com rastro e brilho, tracejado correndo no sentido do fluxo, ondas ao chegar em cada nó, números subindo, anéis orbitais, varredura de radar a partir do executor e ritmo do dia sobre ele.
+- Monitor do período: reprodução dos dias reais (um dia a cada 2 s) com osciloscópio de tokens por segundo e leituras de dia, ritmo, modelo e média; cursor do dia na linha do tempo.
+- Log de eventos no ritmo do dia em reprodução (simulação identificada) e relógio no topo.
+- Botão "ativar movimento" que sobrepõe a opção do sistema de reduzir animações (guardado só no navegador).
+- Entrada animada dos módulos, barras crescendo, curva do cache se desenhando e brilho de varredura nos indicadores.
+
+### Alterado
+- O laço de animação pausa quando a aba fica oculta e usa sprites de brilho pré-desenhados para não pesar.
+
 ## [1.1.0] - 2026-12-01
 
 ### Adicionado

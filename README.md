@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/mai
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
 | `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
-| `--ref v1.1.0` | `CLAUDE_PLUS_REF=v1.1.0` | Instala uma versão específica |
+| `--ref v1.2.0` | `CLAUDE_PLUS_REF=v1.2.0` | Instala uma versão específica |
 
 Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
 
@@ -122,7 +122,9 @@ O painel lê os registros locais do Claude Code e mostra, com os **seus** númer
 
 | Módulo | O que mostra |
 |---|---|
-| **Fluxo vivo** | Animação de você → executor → advisor, subagentes e cache; a espessura e a vazão de cada ligação seguem os tokens reais |
+| **Fluxo vivo** | Você → executor → advisor, subagentes e cache, com partículas com rastro, tracejado correndo no sentido do fluxo, ondas de chegada, anéis orbitais e varredura de radar; a espessura segue os tokens reais |
+| **Monitor do período** | Reprodução dos seus dias reais (um dia a cada 2 s): osciloscópio de tokens por segundo, dia, ritmo e modelo do dia; o fluxo acelera ou desacelera com o volume daquele dia |
+| **Eventos** | Log rolando no ritmo do dia em reprodução, com tamanhos na proporção real de cada ligação (simulação identificada como tal) |
 | **Indicadores** | Tokens do período, parte da entrada que veio do cache, parcela em subagentes, chamadas ao advisor e saída gerada |
 | **Distribuição** | Cache lido, cache gravado, entrada e saída por papel (executor, subagentes, advisor) e total por família de modelo |
 | **Linha do tempo** | Tokens por dia e por modelo; taxa de cache por dia, com a lista do que quebra e do que mantém o cache |
@@ -132,6 +134,8 @@ O painel lê os registros locais do Claude Code e mostra, com os **seus** númer
 | **Checklist** | Os 12 hábitos de economia da documentação oficial, marcáveis |
 
 Privacidade: o painel usa só números, nomes de modelo, datas e tipos de subagente. O texto das conversas e os nomes de projeto não entram.
+
+Movimento: o painel respeita a opção do sistema de reduzir animações. Se ela estiver ligada (no Windows, "Mostrar animações" desligado), clique em **ativar movimento** no topo; a escolha fica salva no navegador. Os números são uma foto de quando o painel foi gerado; o movimento reproduz o período, não lê dados ao vivo.
 
 ## 🧠 Como funciona
 

@@ -3,7 +3,7 @@ name: painel-plus
 description: "Painel Claude+: gera e abre como artefato o painel vivo de tokens do Claude Code (fluxo executor, advisor, subagentes e cache; distribuição por papel e modelo; linha do tempo; alertas de configuração; checklist de economia). Use quando pedirem o painel do Claude+, painel de tokens, para onde foram os tokens, gasto por modelo, uso de cache ou do advisor."
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Painel Claude+
