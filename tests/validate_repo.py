@@ -13,6 +13,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 NOME = "eficiencia-plus"
@@ -49,31 +50,37 @@ obrigatorios = [
     "install.ps1", "install.sh", "uninstall.ps1", "uninstall.sh",
     "scripts/merge_settings.py", "config/settings.json", "ativacao/sempre-ativo.md",
     ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "hooks/hooks.json",
-    f"skills/{NOME}/SKILL.md",
+    f"skills/{NOME}/SKILL.md", "skills/painel-plus/SKILL.md",
+    "painel/gerar_painel.py", "painel/painel.html", "tests/test_painel.py",
+    "README.en.md", "CODE_OF_CONDUCT.md", "docs/guia-rapido.md", "docs/como-funciona.md", "docs/faq.md",
+    "Documentação de Uso/README.md",
 ] + [f"agents/{a}.md" for a in AGENTES]
 for rel in obrigatorios:
     if not (ROOT / rel).is_file():
         falha(f"Falta o arquivo {rel}")
 
-# 2. SKILL.md ----------------------------------------------------------------
+# 2. Skills ------------------------------------------------------------------
+SKILLS = (NOME, "painel-plus")
 skill_md = ler(SKILL / "SKILL.md")
-fm = frontmatter(skill_md)
-nome = fm.get("name", "")
-if nome != NOME:
-    falha(f"SKILL.md: 'name' precisa ser {NOME} (igual ao nome da pasta)")
-if not re.fullmatch(r"[a-z0-9-]{1,64}", nome):
-    falha("SKILL.md: 'name' só com minúsculas, números e hífen (até 64)")
-if "claude" in nome or "anthropic" in nome:
-    falha("SKILL.md: 'name' não pode conter palavras reservadas (claude, anthropic)")
-desc = fm.get("description", "")
-if not desc:
-    falha("SKILL.md: falta 'description'")
-if len(desc) > 1024:
-    falha(f"SKILL.md: 'description' tem {len(desc)} caracteres (máximo 1024)")
-if "<" in desc or ">" in desc:
-    falha("SKILL.md: 'description' não pode ter < ou >")
-if len(skill_md.splitlines()) >= 500:
-    falha("SKILL.md: precisa ter menos de 500 linhas")
+for s in SKILLS:
+    texto_s = ler(ROOT / "skills" / s / "SKILL.md")
+    fm = frontmatter(texto_s)
+    nome = fm.get("name", "")
+    if nome != s:
+        falha(f"skills/{s}/SKILL.md: 'name' precisa ser {s} (igual ao nome da pasta)")
+    if not re.fullmatch(r"[a-z0-9-]{1,64}", nome):
+        falha(f"skills/{s}: 'name' só com minúsculas, números e hífen (até 64)")
+    if "claude" in nome or "anthropic" in nome:
+        falha(f"skills/{s}: 'name' não pode conter palavras reservadas (claude, anthropic)")
+    desc = fm.get("description", "")
+    if not desc:
+        falha(f"skills/{s}: falta 'description'")
+    if len(desc) > 1024:
+        falha(f"skills/{s}: 'description' tem {len(desc)} caracteres (máximo 1024)")
+    if "<" in desc or ">" in desc:
+        falha(f"skills/{s}: 'description' não pode ter < ou >")
+    if len(texto_s.splitlines()) >= 500:
+        falha(f"skills/{s}: SKILL.md precisa ter menos de 500 linhas")
 
 # 3. Subagentes --------------------------------------------------------------
 for agente, modelo in AGENTES.items():
@@ -97,9 +104,21 @@ for agente, modelo in AGENTES.items():
 versao = ler(ROOT / "VERSION").strip()
 if not re.fullmatch(r"\d+\.\d+\.\d+", versao):
     falha(f"VERSION inválida: {versao!r}")
-m = re.search(r"^\s+version:\s*\"?([\d.]+)\"?\s*$", skill_md, re.M)
+for s in SKILLS:
+    m = re.search(r"^\s+version:\s*\"?([\d.]+)\"?\s*$", ler(ROOT / "skills" / s / "SKILL.md"), re.M)
+    if not m or m.group(1) != versao:
+        falha(f"skills/{s}/SKILL.md: metadata.version difere de VERSION")
+m = re.search(r'^VERSAO = "([\d.]+)"', ler(ROOT / "painel/gerar_painel.py"), re.M)
 if not m or m.group(1) != versao:
-    falha("SKILL.md: metadata.version difere de VERSION")
+    falha("painel/gerar_painel.py: VERSAO difere de VERSION")
+painel = ler(ROOT / "painel/painel.html")
+if "/*__DADOS__*/null" not in painel:
+    falha("painel/painel.html: falta o marcador /*__DADOS__*/null")
+if re.search(r"<!doctype|<html|<body", painel, re.I):
+    falha("painel/painel.html: não use <!doctype>, <html> nem <body> (o gerador e o artefato acrescentam)")
+for svg in sorted((ROOT / "assets").glob("*.svg")):
+    if re.search(r"<script|javascript:|onload=", ler(svg), re.I):
+        falha(f"{svg.relative_to(ROOT)}: SVG não pode ter script")
 if f"## [{versao}]" not in ler(ROOT / "CHANGELOG.md"):
     falha(f"CHANGELOG.md não tem a seção [{versao}]")
 
@@ -168,19 +187,25 @@ for agente in AGENTES:
         falha(f"sempre-ativo.md precisa citar o subagente {agente}")
 
 # 8. Links locais do README e docs -------------------------------------------
-for doc in ("README.md", "CONTRIBUTING.md", "SECURITY.md"):
-    base = (ROOT / doc).parent
-    for alvo in re.findall(r"\]\(([^)#\s]+)\)", ler(ROOT / doc)):
+docs = [ROOT / d for d in ("README.md", "README.en.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md")]
+docs += sorted((ROOT / "docs").glob("*.md")) + sorted((ROOT / "Documentação de Uso").glob("*.md"))
+for doc in docs:
+    texto_doc = ler(doc)
+    alvos = re.findall(r"\]\(([^)#\s]+)(?:#[^)\s]*)?\)", texto_doc) + re.findall(r'<img src="([^"]+)"', texto_doc)
+    for alvo in alvos:
         if re.match(r"[a-z]+:", alvo):
             continue
-        if not (base / alvo).exists():
-            falha(f"{doc}: link quebrado {alvo}")
+        if not (doc.parent / unquote(alvo)).exists():
+            falha(f"{doc.relative_to(ROOT)}: link quebrado {alvo}")
+    for velho in ("scripts/install", "templates/", "skill/eficiencia", "claude-plus-economico", "SEU-USUARIO", "YOUR-USER", "--dry-run", "validate.py"):
+        if velho in texto_doc:
+            falha(f"{doc.relative_to(ROOT)}: referência ao layout antigo '{velho}'")
 
 # 9. Termos privados ---------------------------------------------------------
 proibidos = [t.strip().lower() for t in os.environ.get("CLAUDE_PLUS_PROIBIDOS", "").split(",") if t.strip()]
 if proibidos:
     for arq in ROOT.rglob("*"):
-        if not arq.is_file() or ".git" in arq.parts or arq.suffix in {".png", ".zip"}:
+        if not arq.is_file() or ".git" in arq.parts or "tests" in arq.parts or arq.suffix in {".png", ".zip"}:
             continue
         try:
             texto = arq.read_text(encoding="utf-8").lower()

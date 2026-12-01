@@ -8,4 +8,4 @@ Regra padrão em toda sessão. Detalhes, números e fontes estão na skill `efic
 - Dê peso sério ao conselho. Se um passo falhar na prática ou a evidência real contradisser uma afirmação, adapte e avise o conflito. Se dados e advisor divergirem, faça mais uma consulta perguntando qual restrição desempata.
 - Delegue a subagentes o que gera saída longa e não será reaproveitada: `explorador` (buscas, leitura de arquivos, logs e páginas) e `executor-testes` (suítes de testes e builds), ambos em haiku; `revisor` (sonnet) para revisar antes de concluir. O subagente não vê a conversa: repita as regras importantes na mensagem de delegação.
 - Não troque de modelo nem de effort no meio da tarefa; `/clear` entre tarefas não relacionadas; `/compact` em pausas naturais.
-- Para configurar modelos, advisor, subagentes ou reduzir custo, use a skill `eficiencia-plus`.
+- Para configurar modelos, advisor, subagentes ou reduzir custo, use a skill `eficiencia-plus`. Para ver para onde foram os tokens, use a skill `painel-plus` (abre o painel como artefato).

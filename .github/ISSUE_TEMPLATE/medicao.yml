@@ -1,0 +1,39 @@
+name: Medição real (antes e depois)
+description: Compartilhe números do seu uso com o Claude+
+title: "[medição] "
+labels: ["medição"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Medições reais são o que mais ajuda o projeto. Compare tarefas parecidas e **não inclua dados privados** do seu trabalho.
+  - type: textarea
+    id: tarefa
+    attributes:
+      label: Tipo de tarefa
+      placeholder: Refatoração de um módulo com ~15 arquivos
+    validations:
+      required: true
+  - type: textarea
+    id: antes
+    attributes:
+      label: Antes (cole a saída de /usage ou os indicadores do painel)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: depois
+    attributes:
+      label: Depois (cole a saída de /usage ou os indicadores do painel)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: configuracao
+    attributes:
+      label: Configuração usada
+      placeholder: Sonnet + advisor Opus + subagentes em Haiku
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Claude Code e plano

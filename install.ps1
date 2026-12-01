@@ -11,6 +11,9 @@
      (faz backup antes; o desinstalador tira so esse bloco).
   5. Opcional (-Settings): grava model=sonnet, advisorModel=opus e
      CLAUDE_CODE_SUBAGENT_MODEL=haiku no ~/.claude/settings.json (com backup).
+  6. Copia o gerador do painel de tokens para ~/.claude/claude-plus e gera o
+     painel (precisa de Python 3.8+; -NoPainel pula). A skill painel-plus abre
+     o painel como artefato.
 
 .EXAMPLE
   irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.ps1 | iex
@@ -21,7 +24,8 @@
 .NOTES
   Via "irm | iex", use variaveis de ambiente no lugar dos parametros:
     $env:CLAUDE_PLUS_SETTINGS = '1'; $env:CLAUDE_PLUS_NO_AGENTS = '1'
-    $env:CLAUDE_PLUS_NO_ALWAYS_ON = '1'; $env:CLAUDE_PLUS_REF = 'v1.0.0'
+    $env:CLAUDE_PLUS_NO_ALWAYS_ON = '1'; $env:CLAUDE_PLUS_NO_PAINEL = '1'
+    $env:CLAUDE_PLUS_REF = 'v1.1.0'
   CLAUDE_PLUS_HOME troca a pasta inicial (usado nos testes).
 #>
 [CmdletBinding()]
@@ -29,11 +33,12 @@ param(
   [switch]$Settings,
   [switch]$NoAgents,
   [switch]$NoAlwaysOn,
+  [switch]$NoPainel,
   [string]$Ref = ''
 )
 
 function Install-ClaudePlus {
-  param([bool]$Settings, [bool]$NoAgents, [bool]$NoAlwaysOn, [string]$Ref, [string]$LocalRoot)
+  param([bool]$Settings, [bool]$NoAgents, [bool]$NoAlwaysOn, [bool]$NoPainel, [string]$Ref, [string]$LocalRoot)
 
   $ErrorActionPreference = 'Stop'
   $Repo = 'carlos-dataengineer/claude-plus'
@@ -46,6 +51,7 @@ function Install-ClaudePlus {
   if ($env:CLAUDE_PLUS_SETTINGS -eq '1') { $Settings = $true }
   if ($env:CLAUDE_PLUS_NO_AGENTS -eq '1') { $NoAgents = $true }
   if ($env:CLAUDE_PLUS_NO_ALWAYS_ON -eq '1') { $NoAlwaysOn = $true }
+  if ($env:CLAUDE_PLUS_NO_PAINEL -eq '1') { $NoPainel = $true }
   if (-not $Ref) { $Ref = if ($env:CLAUDE_PLUS_REF) { $env:CLAUDE_PLUS_REF } else { 'main' } }
   $HomeDir = if ($env:CLAUDE_PLUS_HOME) { $env:CLAUDE_PLUS_HOME } else { $HOME }
   $ClaudeDir = Join-Path $HomeDir '.claude'
@@ -75,19 +81,21 @@ function Install-ClaudePlus {
       if (-not $root) { throw "O pacote baixado nao tem skills/$Name/SKILL.md." }
     }
 
-    # 2. Skill -----------------------------------------------------------------
-    $target = Join-Path $ClaudeDir "skills/$Name"
-    $skip = $false
-    if (Test-Path $target) {
-      $manifest = Join-Path $target 'SKILL.md'
-      $isOurs = (Test-Path $manifest) -and ((Get-Content $manifest -Raw -Encoding UTF8) -match "(?m)^name:\s*`"?$Name`"?\s*$")
-      if ($isOurs) { Remove-Item -Path $target -Recurse -Force }
-      else { Write-Warning "$target ja existe e nao parece ser o Claude+. Pulei a skill para nao apagar nada."; $skip = $true }
-    }
-    if (-not $skip) {
-      New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
-      Copy-Item -Path (Join-Path $root "skills/$Name") -Destination $target -Recurse -Force
-      Write-Host "  ok Skill $Name instalada em $target" -ForegroundColor Green
+    # 2. Skills (eficiencia-plus e painel-plus) -------------------------------
+    foreach ($s in @('eficiencia-plus', 'painel-plus')) {
+      $target = Join-Path $ClaudeDir "skills/$s"
+      $skip = $false
+      if (Test-Path $target) {
+        $manifest = Join-Path $target 'SKILL.md'
+        $isOurs = (Test-Path $manifest) -and ((Get-Content $manifest -Raw -Encoding UTF8) -match "(?m)^name:\s*`"?$s`"?\s*$")
+        if ($isOurs) { Remove-Item -Path $target -Recurse -Force }
+        else { Write-Warning "$target ja existe e nao parece ser do Claude+. Pulei a skill $s para nao apagar nada."; $skip = $true }
+      }
+      if (-not $skip) {
+        New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
+        Copy-Item -Path (Join-Path $root "skills/$s") -Destination $target -Recurse -Force
+        Write-Host "  ok Skill $s instalada em $target" -ForegroundColor Green
+      }
     }
 
     # 3. Subagentes -----------------------------------------------------------
@@ -154,6 +162,40 @@ function Install-ClaudePlus {
       [IO.File]::WriteAllText($file, ($cur | ConvertTo-Json -Depth 64) + "`n", $Utf8)
       Write-Host "  ok Settings ajustado em $file (model sonnet, advisorModel opus, subagentes haiku)" -ForegroundColor Green
     }
+
+    # 6. Painel de tokens -----------------------------------------------------
+    if (-not $NoPainel) {
+      $pdir = Join-Path $ClaudeDir 'claude-plus'
+      if ((Test-Path $pdir) -and -not (Test-Path (Join-Path $pdir '.claude-plus'))) {
+        Write-Warning "$pdir ja existe e nao e do Claude+. Pulei o painel."
+      } else {
+        New-Item -ItemType Directory -Path $pdir -Force | Out-Null
+        Copy-Item -Path (Join-Path $root 'painel/gerar_painel.py'), (Join-Path $root 'painel/painel.html') -Destination $pdir -Force
+        [IO.File]::WriteAllText((Join-Path $pdir '.claude-plus'), "claude-plus`n", $Utf8)
+        $py = $null
+        foreach ($c in @('py -3', 'python', 'python3')) {
+          $cand = [string[]]($c -split ' ')
+          if (Get-Command $cand[0] -ErrorAction SilentlyContinue) {
+            $pyArgs = @($cand | Select-Object -Skip 1)
+            try {
+              & $cand[0] @pyArgs -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null | Out-Null
+              if ($LASTEXITCODE -eq 0) { $py = $cand; break }
+            } catch {}
+          }
+        }
+        if ($py) {
+          $old = $env:CLAUDE_PLUS_HOME
+          $env:CLAUDE_PLUS_HOME = $HomeDir
+          try {
+            $pyArgs = @($py | Select-Object -Skip 1) + @((Join-Path $pdir 'gerar_painel.py'))
+            & $py[0] @pyArgs
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'Nao consegui gerar o painel agora; rode /painel-plus depois.' }
+          } finally { $env:CLAUDE_PLUS_HOME = $old }
+        } else {
+          Write-Warning 'Python 3.8+ nao encontrado: o painel foi copiado, mas so e gerado com Python (/painel-plus).'
+        }
+      }
+    }
   } finally {
     if ($temp -and (Test-Path $temp)) { Remove-Item -Path $temp -Recurse -Force -ErrorAction SilentlyContinue }
   }
@@ -164,9 +206,10 @@ function Install-ClaudePlus {
     Write-Host '  Para usar Sonnet como principal, Opus como advisor e Haiku nos subagentes,'
     Write-Host '  rode de novo com -Settings (ou $env:CLAUDE_PLUS_SETTINGS=1) ou digite /advisor opus numa sessao.'
   }
-  Write-Host '  Confira o efeito com /usage antes e depois.'
+  Write-Host '  Para ver o painel de tokens como artefato, digite /painel-plus no Claude Code.'
+  Write-Host '  Confira o efeito com /usage e com o painel antes e depois.'
   Write-Host ''
 }
 
 $localRoot = if ($PSScriptRoot) { $PSScriptRoot } else { $null }
-Install-ClaudePlus -Settings ([bool]$Settings) -NoAgents ([bool]$NoAgents) -NoAlwaysOn ([bool]$NoAlwaysOn) -Ref $Ref -LocalRoot $localRoot
+Install-ClaudePlus -Settings ([bool]$Settings) -NoAgents ([bool]$NoAgents) -NoAlwaysOn ([bool]$NoAlwaysOn) -NoPainel ([bool]$NoPainel) -Ref $Ref -LocalRoot $localRoot

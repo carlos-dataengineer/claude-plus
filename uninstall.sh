@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove o Claude+: a skill, os subagentes do Claude+, o bloco do CLAUDE.md
+# Remove o Claude+: as skills, o painel, os subagentes do Claude+, o bloco do CLAUDE.md
 # e os ajustes do settings.json que ainda estiverem com o valor do Claude+.
 #   curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/uninstall.sh | bash
 set -euo pipefail
@@ -11,10 +11,17 @@ END="<!-- claude-plus:fim -->"
 HOME_DIR="${CLAUDE_PLUS_HOME:-$HOME}"
 CLAUDE_DIR="$HOME_DIR/.claude"
 
-target="$CLAUDE_DIR/skills/$NAME"
-if [ -f "$target/SKILL.md" ] && grep -Eq "^name:[[:space:]]*\"?${NAME}\"?[[:space:]]*$" "$target/SKILL.md"; then
-  rm -rf "$target"
-  printf '  ok Removido %s\n' "$target"
+for s in $NAME painel-plus; do
+  target="$CLAUDE_DIR/skills/$s"
+  if [ -f "$target/SKILL.md" ] && grep -Eq "^name:[[:space:]]*\"?${s}\"?[[:space:]]*$" "$target/SKILL.md"; then
+    rm -rf "$target"
+    printf '  ok Removido %s\n' "$target"
+  fi
+done
+
+if [ -f "$CLAUDE_DIR/claude-plus/.claude-plus" ]; then
+  rm -rf "$CLAUDE_DIR/claude-plus"
+  printf '  ok Removido o painel em %s\n' "$CLAUDE_DIR/claude-plus"
 fi
 
 for a in $AGENTS; do
@@ -59,7 +66,10 @@ for k, v in nosso.items():
     elif k != "env" and atual.get(k) == v:
         del atual[k]; mudou = True
 if mudou:
-    alvo.write_text(json.dumps(atual, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if atual:
+        alvo.write_text(json.dumps(atual, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    else:
+        alvo.unlink()
     print(f"  ok Ajustes do Claude+ retirados de {alvo}")
 PY
       "$c" "$tmpdir/tirar.py" "$settings" "$tmpdir/nosso.json"

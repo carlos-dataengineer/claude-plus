@@ -1,37 +1,63 @@
-# Claude+
+<div align="center">
 
-**Use o Claude com eficiência: o Sonnet executa, o Opus aconselha e o Haiku faz o trabalho braçal nos subagentes.**
+<img src="assets/hero.svg" alt="Claude+: Sonnet executa, Opus aconselha, Haiku explora" width="100%"/>
 
-Claude+ é uma skill em português para o Claude Code (e para o app e o site do Claude). Ela junta, num lugar só, o que a documentação oficial da Anthropic diz sobre advisor, subagentes, escolha de modelo, effort, prompt cache e redução de tokens. E transforma isso numa rotina que já vem ligada.
+<br/>
 
-> Projeto independente da comunidade, sem vínculo com a Anthropic. Os números citados são dos benchmarks publicados pela Anthropic, variam conforme a tarefa e devem ser validados no seu próprio uso.
+**Gaste menos tokens. Mantenha a qualidade. Sem mágica: só o que a documentação oficial da Anthropic recomenda, organizado, medido e instalável com um comando.**
 
-## A ideia em uma frase
+<br/>
 
-O modelo barato conduz a tarefa do começo ao fim. O modelo forte só entra nos momentos que decidem o resultado: o plano, uma trava, a revisão final. Ler e buscar vai para um modelo pequeno em subagentes, para não encher o contexto principal.
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-14b8a6?style=for-the-badge)](LICENSE)
+[![Base: docs oficiais](https://img.shields.io/badge/base-docs%20oficiais%20da%20Anthropic-4f46e5?style=for-the-badge)](Documenta%C3%A7%C3%A3o%20de%20Uso/README.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/carlos-dataengineer/claude-plus/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/carlos-dataengineer/claude-plus/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/carlos-dataengineer/claude-plus?style=for-the-badge&color=f59e0b)](https://github.com/carlos-dataengineer/claude-plus/releases/latest)
 
-| Camada | Modelo | Faz |
-|---|---|---|
-| Executor (principal) | Sonnet | Escreve, roda código, itera com as ferramentas |
-| Conselheiro (advisor) | Opus | Lê a conversa e devolve plano, correção ou sinal de parar |
-| Subagentes de leitura | Haiku | Buscam, leem e rodam testes e devolvem só o resumo |
+[**Instalar**](#-instalar-um-comando) ·
+[**Como funciona**](#-como-funciona) ·
+[**Painel de tokens**](#-painel-de-tokens) ·
+[**O que vem dentro**](#-o-que-vem-dentro) ·
+[**Armadilhas**](#%EF%B8%8F-armadilhas-que-custam-caro) ·
+[**FAQ**](docs/faq.md) ·
+[**English**](README.en.md)
+
+</div>
+
+---
+
+## O problema
+
+Quem usa Claude para trabalho de verdade bate sempre na mesma parede: **o modelo mais forte é caro e lento para tudo**, e o modelo mais barato **erra justamente nas decisões que importam**.
+
+A resposta que a Anthropic documentou é simples e contraintuitiva: **não escolha um modelo. Escolha o papel de cada um.**
+
+> O modelo barato dirige o trabalho de ponta a ponta. O modelo forte só é chamado nos momentos que decidem o resultado. Ler e buscar vão para um modelo pequeno, longe do seu contexto principal.
+
+## A ideia em 30 segundos
+
+<div align="center">
+<img src="assets/arquitetura.svg" alt="Arquitetura em 3 camadas: executor Sonnet, conselheiro Opus e subagentes" width="92%"/>
+</div>
+
+| Papel | Modelo | O que faz | O que **não** faz |
+|---|---|---|---|
+| **Executor** | Sonnet | Escreve, roda código, itera com as ferramentas, **decide quando pedir ajuda** | Não gasta Opus em passo de rotina |
+| **Conselheiro** (advisor) | Opus | Lê a conversa inteira e devolve plano, correção ou sinal de parar | Não chama ferramentas, não fala com o usuário |
+| **Subagentes** | Haiku (e Sonnet onde precisa) | Buscam e leem arquivos e páginas, rodam testes e devolvem **só o resumo** | Não enxergam o histórico da conversa |
 
 Exemplo do dia a dia: você pede uma migração grande. O Sonnet explora o código, consulta o Opus antes de começar a escrever, manda o `executor-testes` rodar a suíte e trazer só o que falhou, e consulta o Opus de novo antes de dizer que terminou. Você paga Opus em duas respostas curtas, não na sessão inteira.
 
-## O que vem no pacote
+## Resultados publicados pela Anthropic
 
-| Item | Onde fica depois de instalado | Para quê |
-|---|---|---|
-| Skill `eficiencia-plus` | `~/.claude/skills/eficiencia-plus` | O guia completo, com fontes: advisor, pares de modelos, subagentes, effort, cache, checklist de tokens e API |
-| Subagente `explorador` (haiku) | `~/.claude/agents/explorador.md` | Busca e lê arquivos, logs e páginas e devolve um resumo curto |
-| Subagente `executor-testes` (haiku) | `~/.claude/agents/executor-testes.md` | Roda testes e builds e devolve só as falhas |
-| Subagente `revisor` (sonnet) | `~/.claude/agents/revisor.md` | Revisa o diff antes de concluir |
-| Regra padrão sempre ativa | bloco marcado no `~/.claude/CLAUDE.md` | Quando consultar o advisor, o que delegar, higiene de contexto |
-| Ajuste de settings (opcional) | `~/.claude/settings.json` | `model: sonnet`, `advisorModel: opus`, subagentes em haiku |
+<div align="center">
+<img src="assets/resultados.svg" alt="Haiku com conselheiro Opus foi de 19,7% para 41,2% no BrowseComp; Sonnet com conselheiro Opus ganhou 2,7 pontos e custou 11,9% menos no SWE-bench Multilingual" width="92%"/>
+</div>
 
-A regra padrão está em [ativacao/sempre-ativo.md](ativacao/sempre-ativo.md) e o ajuste de settings em [config/settings.json](config/settings.json).
+Os números vêm do artigo [The advisor strategy](https://claude.com/blog/the-advisor-strategy) (09/04/2026). **Dependem da tarefa**: a própria Anthropic recomenda medir na sua carga de trabalho. Este repositório não promete percentuais; ele organiza o método e mostra como medir (`/usage` e o [painel de tokens](#-painel-de-tokens)).
 
-## Instalar
+## ⚡ Instalar (um comando)
+
+> Requer Claude Code conectado à API da Anthropic ou a uma assinatura. O advisor **não existe** no Amazon Bedrock, no Google Cloud Agent Platform nem no Microsoft Foundry. O painel precisa de Python 3.8+.
 
 **Windows (PowerShell):**
 
@@ -45,7 +71,7 @@ irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/insta
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.sh | bash
 ```
 
-Isso instala a skill, os três subagentes e a regra padrão. O instalador **não mexe** no seu `settings.json` a menos que você peça:
+Isso instala as skills `eficiencia-plus` e `painel-plus`, os três subagentes, a regra padrão no `CLAUDE.md` e **já gera o painel de tokens** com o seu uso real. O instalador **não mexe** no seu `settings.json` a menos que você peça:
 
 ```powershell
 $env:CLAUDE_PLUS_SETTINGS = '1'; irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.ps1 | iex
@@ -55,20 +81,27 @@ $env:CLAUDE_PLUS_SETTINGS = '1'; irm https://raw.githubusercontent.com/carlos-da
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.sh | bash -s -- --settings
 ```
 
-Outras opções (no bash como `--opcao`, no PowerShell como variável de ambiente):
-
 | bash | PowerShell | Efeito |
 |---|---|---|
-| `--settings` | `CLAUDE_PLUS_SETTINGS=1` | Grava `model`, `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` (backup antes) |
+| `--settings` | `CLAUDE_PLUS_SETTINGS=1` | Grava `model`, `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` (backup antes; leia a [armadilha 4](#%EF%B8%8F-armadilhas-que-custam-caro)) |
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
-| `--ref v1.0.0` | `CLAUDE_PLUS_REF=v1.0.0` | Instala uma versão específica |
+| `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
+| `--ref v1.1.0` | `CLAUDE_PLUS_REF=v1.1.0` | Instala uma versão específica |
 
-Cuidados do instalador:
-- faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração;
-- no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`;
-- não sobrescreve uma skill ou um subagente com o mesmo nome que não seja do Claude+;
-- pode rodar de novo para atualizar, sem duplicar nada.
+Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
+
+**Depois de instalar**, abra uma sessão nova e:
+
+| Comando | O que você deve ver |
+|---|---|
+| `/advisor opus` | Liga o conselheiro (dispensável se usou `--settings`) |
+| `/advisor` | O advisor atual (`opus`) |
+| `/tasks` | O modelo real de cada subagente |
+| `/usage` | Custo por modelo e a linha `Prompt cache (main)` |
+| `/painel-plus` | O painel de tokens, aberto como artefato |
+
+Passo a passo, instalação manual e verificação: [docs/guia-rapido.md](docs/guia-rapido.md).
 
 ### Como plugin do Claude Code
 
@@ -77,25 +110,145 @@ Cuidados do instalador:
 /plugin install claude-plus@claude-plus
 ```
 
-O plugin traz a skill, os subagentes e um gancho que liga a regra padrão no início de cada sessão. Ele não altera o `settings.json`; para isso, use o instalador com `--settings` ou digite `/advisor opus` numa sessão.
+O plugin traz as skills, os subagentes, o gerador do painel e um gancho que liga a regra padrão no início de cada sessão. Ele não altera o `settings.json`.
 
 ### No app ou no site do Claude (claude.ai, Cowork)
 
-Baixe `eficiencia-plus-skill.zip` na [página de releases](https://github.com/carlos-dataengineer/claude-plus/releases/latest) e envie em **Configurações > Capacidades > Skills**. Ali o advisor não existe como ferramenta, então a skill aplica só a parte de subagentes e de higiene de contexto.
+Baixe `eficiencia-plus-skill.zip` na [página de releases](https://github.com/carlos-dataengineer/claude-plus/releases/latest) e envie em **Configurações > Capacidades > Skills**. Ali o advisor não existe como ferramenta, então a skill aplica só a parte de subagentes e de higiene de contexto. O painel depende dos registros locais do Claude Code e não funciona no app web.
 
-## Depois de instalar
+## 📊 Painel de tokens
 
-1. Abra uma sessão nova do Claude Code.
-2. Se não usou `--settings`, ligue o conselheiro: `/advisor opus`.
-3. Meça: `/usage` antes e depois de uma semana de uso (gasto por modelo, taxa de acerto do cache, quanto vai para subagentes).
-4. Para ajustar algo, peça em linguagem natural: "use o Claude+ para reduzir o custo desta sessão" ou "configure os subagentes em haiku".
+O painel lê os registros locais do Claude Code e mostra, com os **seus** números dos últimos 30 dias, como os tokens circulam entre os papéis. Ele é gerado na instalação e atualizado sempre que você digita `/painel-plus`, que também o publica como **artefato privado**.
+
+| Módulo | O que mostra |
+|---|---|
+| **Fluxo vivo** | Animação de você → executor → advisor, subagentes e cache; a espessura e a vazão de cada ligação seguem os tokens reais |
+| **Indicadores** | Tokens do período, parte da entrada que veio do cache, parcela em subagentes, chamadas ao advisor e saída gerada |
+| **Distribuição** | Cache lido, cache gravado, entrada e saída por papel (executor, subagentes, advisor) e total por família de modelo |
+| **Linha do tempo** | Tokens por dia e por modelo; taxa de cache por dia, com a lista do que quebra e do que mantém o cache |
+| **Advisor** | Quantas chamadas, quanto cada uma relê sem cache e o tamanho médio do conselho |
+| **Subagentes** | Cada tipo chamado, em que modelo rodou e quanto gastou |
+| **Configuração e alertas** | `model`, `advisorModel`, variável dos subagentes, `model:` de cada agente, par inválido, FORCE ligado, leitura rodando em Opus, cache baixo |
+| **Checklist** | Os 12 hábitos de economia da documentação oficial, marcáveis |
+
+Privacidade: o painel usa só números, nomes de modelo, datas e tipos de subagente. O texto das conversas e os nomes de projeto não entram.
+
+## 🧠 Como funciona
+
+### Quando o Opus é chamado
+
+<div align="center">
+<img src="assets/fluxo-advisor.svg" alt="Linha do tempo com quatro consultas ao advisor: antes de escrever, ao travar, ao mudar de abordagem e antes de concluir" width="92%"/>
+</div>
+
+A regra que o instalador grava no [`CLAUDE.md`](ativacao/sempre-ativo.md) resume a recomendação oficial:
+
+1. **Cedo**, depois de poucas leituras de orientação e **antes** do trabalho substancial. É a chamada que mais rende.
+2. **Ao travar**: erro que se repete, falta de convergência, resultado que não encaixa.
+3. **Ao mudar de abordagem.**
+4. **Antes de concluir**, e só depois de tornar a entrega durável (salvar o arquivo, commitar), porque a chamada demora.
+
+E uma regra de ouro sobre o conselho: **dê peso sério, mas confie na evidência.** Se um passo recomendado falha na prática ou o arquivo real contradiz o conselho, adapte e avise o conflito. Se os dados apontam para um lado e o advisor para outro, faça mais uma consulta perguntando qual restrição desempata.
+
+### Qual ferramenta usar quando
+
+```mermaid
+flowchart TD
+    A["Qual é a situação?"] --> B{"Tarefa longa, rotina no meio\ne o plano decide o resultado?"}
+    B -- sim --> C["Advisor<br/>/advisor opus"]
+    B -- não --> D{"O plano é a fase pesada\ne a execução é mecânica?"}
+    D -- sim --> E["opusplan<br/>/model opusplan"]
+    D -- não --> F{"A saída é longa e\nisolável do resto?"}
+    F -- sim --> G["Subagente<br/>com model: haiku"]
+    F -- não --> H{"Todo turno exige\no modelo mais forte?"}
+    H -- sim --> I["/model opus"]
+    H -- não --> J["Fique no Sonnet"]
+```
+
+### Um turno de ponta a ponta
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant V as Você
+    participant S as Sonnet (executor)
+    participant H as Haiku (subagentes)
+    participant O as Opus (advisor)
+    V->>S: pede a tarefa
+    S->>H: busca arquivos, lê logs
+    H-->>S: só o resumo
+    S->>O: consulta antes de escrever
+    O-->>S: plano
+    S->>S: escreve e roda o código
+    S->>H: roda a suíte de testes
+    H-->>S: só as falhas
+    S->>O: consulta antes de concluir (entrega já salva)
+    O-->>S: aprova ou corrige
+    S->>V: entrega
+```
+
+Mais detalhes: [docs/como-funciona.md](docs/como-funciona.md).
+
+## 📦 O que vem dentro
+
+```text
+claude-plus/
+├── skills/
+│   ├── eficiencia-plus/       # Skill "Claude+" com o mapa completo (SKILL.md)
+│   └── painel-plus/           # Skill que gera e abre o painel de tokens como artefato
+├── agents/                    # Subagentes prontos
+│   ├── explorador.md          #   Haiku · busca e leitura
+│   ├── executor-testes.md     #   Haiku · roda testes, relata só as falhas
+│   └── revisor.md             #   Sonnet · revisão de código
+├── painel/                    # gerar_painel.py + painel.html (o painel de tokens)
+├── ativacao/sempre-ativo.md   # A regra padrão gravada no ~/.claude/CLAUDE.md
+├── config/settings.json       # Sonnet + advisor Opus + subagentes em Haiku
+├── docs/                      # Guia rápido, como funciona e FAQ
+├── Documentação de Uso/       # Resumo de cada página oficial (7 fontes) + índice
+├── assets/                    # As ilustrações (SVG) deste README
+├── install.ps1 · install.sh   # Instaladores (um comando)
+├── uninstall.ps1 · uninstall.sh
+├── scripts/merge_settings.py  # Mescla as chaves no settings.json
+├── .claude-plugin/ · hooks/   # Plugin e marketplace do Claude Code
+└── tests/validate_repo.py     # Validação usada no CI
+```
+
+### A configuração em um olhar
+
+```json
+{
+  "model": "sonnet",
+  "advisorModel": "opus",
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"
+  }
+}
+```
+
+## ⚠️ Armadilhas que custam caro
+
+Estas são as que mais pegam gente. Todas estão na documentação oficial.
+
+| # | Armadilha | Realidade |
+|---|---|---|
+| 1 | "Os subagentes já rodam em Haiku." | **Não rodam.** O Explore usa o modelo da conversa principal. Só roda em Haiku com `model: haiku` ou `CLAUDE_CODE_SUBAGENT_MODEL`. |
+| 2 | "Posso configurar quantas vezes o Opus é chamado." | **Não.** No Claude Code quem decide é o executor; você só influencia pelo prompt. |
+| 3 | "Haiku pode ser o conselheiro." | **Não.** Haiku chama o advisor, mas não pode ser advisor. O conselheiro precisa ter ranking igual ou maior que o modelo principal. |
+| 4 | "`CLAUDE_CODE_SUBAGENT_MODEL=haiku` só afeta os subagentes do Claude+." | **Afeta todo subagente sem `model:`**, inclusive os seus e os de plugins. Declare `model:` nos que precisam de mais força. O painel lista quem seria afetado. |
+| 5 | "Forço Haiku em todos os subagentes e pronto." | Com `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, o `model` de **todas** as definições é ignorado: o revisor também cai para Haiku. |
+| 6 | "Troco de modelo quando quiser." | Cada modelo tem o seu cache. Trocar no meio da tarefa recomputa o histórico inteiro no turno seguinte. |
+| 7 | "Se o par for inválido, vou ver um erro." | Se a API recusar o par, o Claude Code reenvia **sem advisor, em silêncio.** |
+
+<div align="center">
+<img src="assets/cache.svg" alt="O que quebra e o que mantém o cache de prompt" width="92%"/>
+</div>
 
 ## Limites honestos
 
-- O advisor é experimental. Funciona com a API da Anthropic ou com assinatura; não existe no Bedrock, no Google Cloud Agent Platform nem no Microsoft Foundry. `DISABLE_TELEMETRY` e flags parecidas deixam o advisor desligado.
-- Um par de modelos inválido faz o Claude Code seguir **sem** advisor, sem erro. Confira em `/advisor`.
+- O advisor é experimental. `DISABLE_TELEMETRY` e flags parecidas deixam o advisor desligado.
 - A regra no `CLAUDE.md` ocupa um pouco de contexto em toda sessão; por isso ela é curta. Os detalhes ficam na skill, que só carrega quando é preciso.
-- Versões, aliases e pares aceitos mudam rápido. A skill cita as páginas oficiais; reconfira antes de afirmar um número de versão.
+- O painel mostra volume de tokens desta máquina, não dinheiro. Para custo, use `/usage`.
+- Versões, aliases e pares aceitos mudam rápido. Reconfira a página oficial antes de afirmar um número de versão.
 
 ## Desinstalar
 
@@ -107,18 +260,35 @@ irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/unins
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/uninstall.sh | bash
 ```
 
-Remove a skill, os subagentes do Claude+, o bloco do `CLAUDE.md` e os ajustes do `settings.json` que ainda estiverem com o valor do Claude+. Os backups ficam onde estão.
+Remove as skills, o painel, os subagentes do Claude+, o bloco do `CLAUDE.md` e as chaves do `settings.json` que ainda estiverem com o valor do Claude+. Os backups ficam onde estão.
 
-## Fontes oficiais
+## 🗺️ Roadmap
 
-- [The advisor strategy](https://claude.com/blog/the-advisor-strategy)
+- [x] Mapa completo das 7 páginas oficiais
+- [x] Skill, subagentes e instaladores de um comando (bash e PowerShell)
+- [x] Painel de tokens com dados reais, aberto como artefato
+- [ ] Hook de exemplo que filtra a saída de testes (o guia de custos descreve a técnica)
+- [ ] Medições reais antes/depois com `/usage`, enviadas pela comunidade
+- [ ] Versão do `settings.json` para equipes (configurações gerenciadas)
+
+Tem uma ideia? Abra uma [issue](https://github.com/carlos-dataengineer/claude-plus/issues/new/choose).
+
+## 🤝 Contribuindo
+
+Contribuições são muito bem-vindas, principalmente **medições reais** e **correções quando a documentação oficial mudar**. Leia o [CONTRIBUTING.md](CONTRIBUTING.md) e o [SECURITY.md](SECURITY.md).
+
+## 📚 Fontes oficiais
+
+Tudo aqui deriva destas páginas, resumidas em [Documentação de Uso](Documenta%C3%A7%C3%A3o%20de%20Uso/README.md). Versões, aliases e pares de modelos mudam rápido: **reconfira a página original antes de citar um número de versão.**
+
+- [The advisor strategy (blog)](https://claude.com/blog/the-advisor-strategy)
 - [Advisor no Claude Code](https://code.claude.com/docs/en/advisor)
 - [Subagentes](https://code.claude.com/docs/en/sub-agents)
-- [Modelos e effort](https://code.claude.com/docs/en/model-config)
-- [Custos](https://code.claude.com/docs/en/costs)
+- [Configuração de modelos](https://code.claude.com/docs/en/model-config)
+- [Gerenciar custos](https://code.claude.com/docs/en/costs)
 - [Prompt caching](https://code.claude.com/docs/en/prompt-caching)
 - [Advisor tool na API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool)
 
-## Contribuir e licença
+## ⚖️ Licença e aviso
 
-Veja [CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md). Licença [MIT](LICENSE).
+Código e textos sob a [Licença MIT](LICENSE). Este é um projeto **independente e não oficial**, sem afiliação com a Anthropic. "Claude", "Sonnet", "Opus" e "Haiku" são marcas de seus respectivos titulares. Os arquivos em `Documentação de Uso/` são **resumos em português** das páginas oficiais, com link para cada fonte, e não substituem a documentação original.

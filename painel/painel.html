@@ -1,0 +1,479 @@
+<title>Painel Claude+</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Sala de controle: faixa superior com o fluxo vivo, depois módulos em grade de 12 colunas que viram 1 coluna no celular */
+:root {
+  color-scheme: dark;
+  --bg: #0a0f1d;
+  --painel: #11182b;
+  --painel-2: #161f37;
+  --linha: #26314f;
+  --texto: #e7ecfb;
+  --mudo: #8d98b9;
+  --sonnet: #2dd4bf;
+  --opus: #a78bfa;
+  --haiku: #fbbf24;
+  --fable: #fb7185;
+  --outro: #7c8aa8;
+  --c-lido: #34d399;
+  --c-gravado: #60a5fa;
+  --c-entrada: #94a3b8;
+  --c-saida: #f472b6;
+  --ok: #34d399;
+  --aviso: #fbbf24;
+  --critico: #f87171;
+  --f-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-dado: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--texto);
+  font-family: var(--f-texto); font-size: 15px; line-height: 1.5;
+  background-image: radial-gradient(1200px 500px at 15% -10%, rgba(45,212,191,.10), transparent 60%),
+                    radial-gradient(900px 500px at 100% 0%, rgba(167,139,250,.10), transparent 60%);
+  background-attachment: fixed;
+}
+.envoltorio {
+  max-width: 1280px; margin: 0 auto;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px;
+}
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 700; }
+h2 { font-size: 18px; font-weight: 600; }
+h3 { font-size: 14px; font-weight: 600; color: var(--mudo); text-transform: uppercase; letter-spacing: .08em; }
+p { margin: 0; }
+.mudo { color: var(--mudo); }
+.dado, .num { font-family: var(--f-dado); font-variant-numeric: tabular-nums; }
+.topo { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; justify-content: space-between; }
+.topo .sub { color: var(--mudo); max-width: 62ch; margin-top: 6px; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilula {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--linha); background: var(--painel); font-family: var(--f-dado); font-size: 12.5px;
+}
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--mudo); flex: none; }
+.ao-vivo .ponto { background: var(--ok); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: pulso 2s infinite; }
+@keyframes pulso { 70% { box-shadow: 0 0 0 8px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+.kpi { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.kpi .valor { font-family: var(--f-display); font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .unid { font-family: var(--f-dado); font-size: 13px; color: var(--mudo); margin-left: 4px; }
+.kpi .nota { font-size: 12.5px; color: var(--mudo); }
+.medidor { height: 6px; border-radius: 3px; background: var(--painel-2); overflow: hidden; margin-top: 4px; }
+.medidor > i { display: block; height: 100%; border-radius: 3px; }
+
+.modulo { background: var(--painel); border: 1px solid var(--linha); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; align-content: start; }
+.modulo > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.modulo > header p { color: var(--mudo); font-size: 13px; max-width: 70ch; }
+.grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; }
+@media (max-width: 900px) { .c7, .c5, .c6 { grid-column: span 12; } }
+
+.fluxo { position: relative; border-radius: 12px; background: linear-gradient(180deg, rgba(22,31,55,.65), rgba(10,15,29,.4)); border: 1px solid var(--linha); overflow: hidden; }
+.fluxo canvas { display: block; width: 100%; height: 360px; }
+@media (max-width: 640px) { .fluxo canvas { height: 420px; } }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12.5px; color: var(--mudo); }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+.barras { display: grid; gap: 12px; }
+.barra-linha { display: grid; grid-template-columns: 110px minmax(0, 1fr) 92px; gap: 12px; align-items: center; }
+.barra-linha .rot { font-family: var(--f-dado); font-size: 13px; }
+.barra-linha .tot { font-family: var(--f-dado); font-size: 13px; text-align: right; color: var(--mudo); }
+.trilho { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--painel-2); }
+.trilho > i { display: block; height: 100%; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+@media (max-width: 520px) { .barra-linha { grid-template-columns: 78px minmax(0,1fr); } .barra-linha .tot { grid-column: 2; text-align: left; } }
+
+.grafico { overflow-x: auto; }
+.grafico svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.grafico text { font-family: var(--f-dado); font-size: 11px; fill: var(--mudo); }
+
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+th { font-weight: 500; color: var(--mudo); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+td.num, th.num { text-align: right; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-family: var(--f-dado); font-size: 12px; border: 1px solid var(--linha); }
+.chip i { width: 7px; height: 7px; border-radius: 50%; }
+
+.alertas { display: grid; gap: 10px; }
+.alerta { display: grid; grid-template-columns: 4px minmax(0,1fr); gap: 12px; background: var(--painel-2); border-radius: 10px; padding: 12px 14px 12px 0; }
+.alerta::before { content: ""; border-radius: 0 3px 3px 0; background: var(--mudo); }
+.alerta.critico::before { background: var(--critico); }
+.alerta.aviso::before { background: var(--aviso); }
+.alerta.ok::before { background: var(--ok); }
+.alerta b { font-family: var(--f-display); font-weight: 600; display: block; margin-bottom: 2px; }
+.alerta p { color: var(--mudo); font-size: 13.5px; }
+code { font-family: var(--f-dado); font-size: .92em; background: rgba(148,163,184,.12); padding: 1px 5px; border-radius: 4px; color: var(--texto); }
+
+.lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lista li { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; align-items: start; font-size: 14px; }
+.marca { font-family: var(--f-dado); font-size: 12px; color: var(--bg); background: var(--sonnet); border-radius: 6px; height: 22px; display: grid; place-items: center; font-weight: 600; }
+.cache-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+.cache-col ul { margin: 6px 0 0; padding-left: 18px; color: var(--mudo); font-size: 13.5px; display: grid; gap: 4px; }
+
+.checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 8px 18px; }
+.checklist label { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 10px; align-items: start; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.checklist label:hover { background: var(--painel-2); }
+.checklist input { margin-top: 3px; accent-color: var(--sonnet); width: 16px; height: 16px; }
+.checklist input:checked + span { color: var(--mudo); text-decoration: line-through; text-decoration-color: var(--linha); }
+.progresso { font-family: var(--f-dado); font-size: 13px; color: var(--mudo); }
+
+.vazio { padding: 18px; border: 1px dashed var(--linha); border-radius: 10px; color: var(--mudo); font-size: 14px; }
+footer.rodape { color: var(--mudo); font-size: 13px; display: grid; gap: 6px; }
+footer.rodape a { color: var(--sonnet); }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--sonnet); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ao-vivo .ponto { animation: none; } .trilho > i { transition: none; } }
+</style>
+
+<div class="envoltorio">
+  <section class="topo" aria-label="Resumo">
+    <div>
+      <h3>Claude+ · gestão de tokens</h3>
+      <h1>Painel Claude+</h1>
+      <p class="sub">Para onde foram os seus tokens: quem executou, quanto veio do cache, quanto os subagentes e o advisor consumiram e o que ajustar para gastar menos sem perder qualidade.</p>
+    </div>
+    <div class="etiquetas" id="etiquetas"></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+
+  <section class="modulo" aria-labelledby="t-fluxo">
+    <header>
+      <h2 id="t-fluxo">Fluxo de tokens</h2>
+      <p>Cada partícula é uma fração real do volume do período. A espessura e a vazão de cada ligação seguem os tokens que passaram por ela.</p>
+    </header>
+    <div class="fluxo"><canvas id="canvas-fluxo" role="img" aria-label="Diagrama animado do fluxo de tokens entre você, o executor, o advisor, os subagentes e o cache"></canvas></div>
+    <div class="legenda" id="legenda-fluxo"></div>
+  </section>
+
+  <div class="grade">
+    <section class="modulo c7" aria-labelledby="t-papel">
+      <header><h2 id="t-papel">Distribuição por papel</h2><p>Tipo de token em cada papel. Cache lido custa uma fração do preço de entrada; cache gravado custa mais que entrada.</p></header>
+      <div class="barras" id="barras-papel"></div>
+      <div class="legenda" id="legenda-tipos"></div>
+    </section>
+    <section class="modulo c5" aria-labelledby="t-modelo">
+      <header><h2 id="t-modelo">Por modelo</h2><p>Total de tokens de cada família de modelo no período.</p></header>
+      <div class="barras" id="barras-modelo"></div>
+    </section>
+  </div>
+
+  <section class="modulo" aria-labelledby="t-tempo">
+    <header><h2 id="t-tempo">Linha do tempo</h2><p id="sub-tempo">Tokens por dia, por família de modelo.</p></header>
+    <div class="grafico" id="grafico-dias"></div>
+    <div class="legenda" id="legenda-modelos"></div>
+  </section>
+
+  <div class="grade">
+    <section class="modulo c6" aria-labelledby="t-cache">
+      <header><h2 id="t-cache">Cache de prompt</h2><p>Parte da entrada do executor que veio do cache, por dia. Quedas costumam ser troca de modelo, pausa maior que o TTL ou <code>/compact</code>.</p></header>
+      <div class="grafico" id="grafico-cache"></div>
+      <div class="cache-col">
+        <div><h3>Quebra o cache</h3><ul><li>Trocar de modelo com <code>/model</code></li><li>Alternar o modo plano no <code>opusplan</code></li><li><code>/compact</code> e atualizar o Claude Code</li><li>Conectar ou remover servidor MCP sem tool search</li><li>Pausa maior que o TTL (5 min; 1 h na assinatura)</li></ul></div>
+        <div><h3>Mantém o cache</h3><ul><li>Ligar ou desligar o <code>/advisor</code></li><li>Editar arquivos e o <code>CLAUDE.md</code></li><li>Mudar effort no Opus, Sonnet e Haiku 5.5</li><li>Invocar skills e criar subagentes</li><li><code>/rewind</code> (volta a um prefixo em cache)</li></ul></div>
+      </div>
+    </section>
+    <section class="modulo c6" aria-labelledby="t-advisor">
+      <header><h2 id="t-advisor">Advisor</h2><p>O conselheiro relê a conversa inteira a cada chamada, sem cache. Rende mais na primeira consulta, antes de a abordagem se firmar.</p></header>
+      <div class="kpis" id="kpis-advisor"></div>
+      <ol class="lista" aria-label="Quando consultar">
+        <li><span class="marca">1</span><span><b>Cedo</b>: depois da exploração inicial e antes de escrever.</span></li>
+        <li><span class="marca">2</span><span><b>Ao travar</b>: erro que se repete ou resultado que não encaixa.</span></li>
+        <li><span class="marca">3</span><span><b>Ao mudar de abordagem.</b></span></li>
+        <li><span class="marca">4</span><span><b>Antes de concluir</b>, com a entrega já salva ou commitada.</span></li>
+      </ol>
+      <p class="mudo" style="font-size:13px">Para encurtar o conselho (o maior fator de custo), escreva no pedido: <code>(Advisor: please keep your guidance under 80 words.)</code></p>
+    </section>
+  </div>
+
+  <div class="grade">
+    <section class="modulo c7" aria-labelledby="t-sub">
+      <header><h2 id="t-sub">Subagentes</h2><p>Quem foi chamado, em que modelo rodou e quanto gastou. Leitura e testes deveriam rodar em Haiku.</p></header>
+      <div class="tabela" id="tabela-sub"></div>
+    </section>
+    <section class="modulo c5" aria-labelledby="t-config">
+      <header><h2 id="t-config">Configuração e alertas</h2><p>Lido do seu <code>settings.json</code>, de <code>~/.claude/agents</code> e do <code>CLAUDE.md</code>.</p></header>
+      <div class="alertas" id="alertas"></div>
+    </section>
+  </div>
+
+  <section class="modulo" aria-labelledby="t-sessoes">
+    <header><h2 id="t-sessoes">Sessões que mais gastaram</h2><p>Sem nome de projeto nem conteúdo: só data, volume e como cada sessão usou cache, subagentes e advisor.</p></header>
+    <div class="tabela" id="tabela-sessoes"></div>
+  </section>
+
+  <section class="modulo" aria-labelledby="t-check">
+    <header><h2 id="t-check">Checklist de economia</h2><p class="progresso" id="progresso-check"></p></header>
+    <div class="checklist" id="checklist"></div>
+  </section>
+
+  <footer class="rodape">
+    <p id="rodape-gerado"></p>
+    <p>Para atualizar, digite <code>/painel-plus</code> no Claude Code. Os custos em dinheiro ficam em <code>/usage</code>; aqui o foco é o volume e a engenharia de uso.</p>
+    <p>Base: <a href="https://claude.com/blog/the-advisor-strategy" target="_blank" rel="noopener">The advisor strategy</a> · <a href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">Custos</a> · <a href="https://code.claude.com/docs/en/prompt-caching" target="_blank" rel="noopener">Prompt caching</a> · <a href="https://github.com/carlos-dataengineer/claude-plus" target="_blank" rel="noopener">Claude+ no GitHub</a></p>
+  </footer>
+</div>
+
+<script>
+const DADOS = /*__DADOS__*/null;
+(function () {
+  const D = DADOS || { versao: "-", gerado_em: "", dias: 30, uso: { sessoes: 0, mensagens: 0, por_papel: {}, por_modelo: {}, por_dia: [], subagentes: [], advisor: { chamadas: 0, entrada: 0, saida: 0, modelos: {} }, top_sessoes: [] }, config: { agentes: [], skills: {} } };
+  const U = D.uso, C = D.config;
+  const css = getComputedStyle(document.documentElement);
+  const cor = n => css.getPropertyValue("--" + n).trim();
+  const FAM = { sonnet: "Sonnet", opus: "Opus", haiku: "Haiku", fable: "Fable", outro: "Outro" };
+  const ORDEM = ["opus", "sonnet", "haiku", "fable", "outro"];
+  const TIPOS = [["cache_lido", "Cache lido", "c-lido"], ["cache_gravado", "Cache gravado", "c-gravado"], ["entrada", "Entrada", "c-entrada"], ["saida", "Saída", "c-saida"]];
+  const RANK = { haiku: 1, sonnet: 2, opus: 3, fable: 4 };
+  const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const tot = o => o ? (o.entrada || 0) + (o.saida || 0) + (o.cache_lido || 0) + (o.cache_gravado || 0) : 0;
+  function fmt(n) {
+    n = n || 0;
+    if (n >= 1e9) return (n / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " B";
+    if (n >= 1e6) return (n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " M";
+    if (n >= 1e3) return (n / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil";
+    return Math.round(n).toLocaleString("pt-BR");
+  }
+  const pct = v => (v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%";
+  const fam = m => { m = (m || "").toLowerCase(); for (const f of ["fable", "opus", "sonnet", "haiku"]) if (m.includes(f)) return f; return null; };
+
+  const P = U.por_papel || {};
+  const totPrincipal = tot(P.principal), totSub = tot(P.subagente), totAdv = tot(P.advisor);
+  const totGeral = totPrincipal + totSub + totAdv;
+  const pr = P.principal || {};
+  const baseCache = (pr.entrada || 0) + (pr.cache_lido || 0) + (pr.cache_gravado || 0);
+  const taxaCache = baseCache ? (pr.cache_lido || 0) / baseCache : 0;
+  const A = U.advisor || { chamadas: 0, entrada: 0, saida: 0 };
+  const PPM = U.papel_modelo || {};
+  const dominante = (papel, reserva) => { const m = PPM[papel] || {}; const k = Object.keys(m).filter(f => f !== "outro").sort((a, b) => m[b] - m[a]); return k[0] || reserva; };
+  const mix = papel => { const m = PPM[papel] || {}; const t = Object.values(m).reduce((a, b) => a + b, 0); return t ? ORDEM.filter(f => m[f] && f !== "outro").map(f => `${FAM[f]} ${pct(m[f] / t)}`).join(" · ") : ""; };
+  const famPrincipal = dominante("principal", fam(C.model) || "sonnet");
+
+  // Etiquetas de configuração
+  const pil = (txt, f, vivo) => `<span class="pilula${vivo ? " ao-vivo" : ""}"><span class="ponto" style="${f ? "background:" + cor(f) : ""}"></span>${txt}</span>`;
+  el("etiquetas").innerHTML = [
+    pil(`${D.dias} dias · ${U.sessoes} sessões`, null, true),
+    pil(`principal: ${esc(C.model || "padrão")}`, fam(C.model)),
+    pil(`advisor: ${esc(C.advisorModel || "desligado")}`, fam(C.advisorModel)),
+    pil(`subagentes: ${esc(C.subagent_env || "herdam")}`, fam(C.subagent_env)),
+  ].join("");
+
+  // KPIs com contagem animada
+  const kpis = [
+    { rot: "Tokens no período", v: totGeral, f: fmt, nota: `${U.mensagens.toLocaleString("pt-BR")} respostas do modelo` },
+    { rot: "Vindo do cache", v: taxaCache, f: pct, nota: "da entrada do executor", barra: taxaCache, cor: taxaCache >= .8 ? "ok" : taxaCache >= .6 ? "aviso" : "critico" },
+    { rot: "Em subagentes", v: totGeral ? totSub / totGeral : 0, f: pct, nota: `${fmt(totSub)} tokens fora do contexto principal`, barra: totGeral ? totSub / totGeral : 0, cor: "haiku" },
+    { rot: "Chamadas ao advisor", v: A.chamadas, f: n => Math.round(n).toLocaleString("pt-BR"), nota: `${fmt(totAdv)} tokens lidos e escritos` },
+    { rot: "Saída gerada", v: (pr.saida || 0) + ((P.subagente || {}).saida || 0) + ((P.advisor || {}).saida || 0), f: fmt, nota: "tokens de saída, os mais caros" },
+  ];
+  el("kpis").innerHTML = kpis.map((k, i) => `<div class="kpi"><h3>${k.rot}</h3><div class="valor" data-k="${i}">${k.f(k.v)}</div>${k.barra != null ? `<div class="medidor"><i style="width:${Math.min(100, k.barra * 100)}%;background:${cor(k.cor)}"></i></div>` : ""}<div class="nota">${k.nota}</div></div>`).join("");
+  if (!reduz) {
+    const t0 = performance.now();
+    (function passo(t) {
+      const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3);
+      kpis.forEach((k, i) => { const n = document.querySelector(`[data-k="${i}"]`); if (n) n.textContent = k.f(k.v * e); });
+      if (p < 1) requestAnimationFrame(passo);
+    })(t0);
+  }
+
+  // Barras por papel e por modelo
+  const trilho = (o, max) => TIPOS.map(([k, , c]) => `<i style="width:${max ? (o[k] || 0) / max * 100 : 0}%;background:${cor(c)}" title="${k}: ${fmt(o[k])}"></i>`).join("");
+  const papeis = [["principal", "Executor"], ["subagente", "Subagentes"], ["advisor", "Advisor"]];
+  const maxPapel = Math.max(1, ...papeis.map(([k]) => tot(P[k])));
+  el("barras-papel").innerHTML = papeis.map(([k, r]) => `<div class="barra-linha"><span class="rot">${r}</span><div class="trilho">${trilho(P[k] || {}, maxPapel)}</div><span class="tot">${fmt(tot(P[k]))}</span></div>`).join("");
+  el("legenda-tipos").innerHTML = TIPOS.map(([, r, c]) => `<span><i style="background:${cor(c)}"></i>${r}</span>`).join("");
+  const PM = U.por_modelo || {};
+  const modelos = ORDEM.filter(f => PM[f] && tot(PM[f]) > 0);
+  const maxMod = Math.max(1, ...modelos.map(f => tot(PM[f])));
+  el("barras-modelo").innerHTML = modelos.length ? modelos.map(f => `<div class="barra-linha"><span class="rot" style="color:${cor(f)}">${FAM[f]}</span><div class="trilho"><i style="width:${tot(PM[f]) / maxMod * 100}%;background:${cor(f)}"></i></div><span class="tot">${fmt(tot(PM[f]))}</span></div>`).join("") : `<div class="vazio">Nenhum uso registrado no período.</div>`;
+  el("legenda-modelos").innerHTML = ORDEM.filter(f => PM[f]).map(f => `<span><i style="background:${cor(f)}"></i>${FAM[f]}</span>`).join("");
+
+  // Linha do tempo (barras empilhadas por dia)
+  const dias = U.por_dia || [];
+  (function () {
+    const W = 960, H = 240, m = { t: 12, r: 12, b: 28, l: 56 };
+    const somaDia = d => ORDEM.reduce((s, f) => s + ((d.modelos || {})[f] || 0), 0);
+    const max = Math.max(1, ...dias.map(somaDia));
+    const esc10 = Math.pow(10, Math.floor(Math.log10(max)));
+    const teto = Math.ceil(max / esc10) * esc10;
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / Math.max(1, dias.length);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tokens por dia">`;
+    for (let i = 0; i <= 4; i++) {
+      const v = teto * i / 4, y = m.t + ih - ih * i / 4;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${cor("linha")}" stroke-dasharray="${i ? "3 4" : ""}"/><text x="${m.l - 8}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`;
+    }
+    dias.forEach((d, i) => {
+      let y = m.t + ih;
+      ORDEM.forEach(f => {
+        const v = (d.modelos || {})[f] || 0; if (!v) return;
+        const h = ih * v / teto; y -= h;
+        s += `<rect x="${m.l + i * bw + bw * .15}" y="${y}" width="${bw * .7}" height="${Math.max(h, .5)}" rx="2" fill="${cor(f)}"><title>${d.dia} · ${FAM[f]}: ${fmt(v)}</title></rect>`;
+      });
+      const passo = Math.ceil(dias.length / 8);
+      if ((i % passo === 0 && dias.length - 1 - i >= passo / 2) || i === dias.length - 1) s += `<text x="${m.l + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${d.dia.slice(8, 10)}/${d.dia.slice(5, 7)}</text>`;
+    });
+    el("grafico-dias").innerHTML = s + "</svg>";
+    const ativos = dias.filter(d => somaDia(d) > 0).length;
+    el("sub-tempo").textContent = `Tokens por dia, por família de modelo. ${ativos} de ${dias.length} dias com uso.`;
+  })();
+
+  // Cache por dia (linha)
+  (function () {
+    const W = 560, H = 180, m = { t: 12, r: 12, b: 26, l: 44 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, n = Math.max(1, dias.length - 1);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Taxa de cache por dia">`;
+    [0, .5, .8, 1].forEach(v => { const y = m.t + ih - ih * v; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${cor(v === .8 ? "ok" : "linha")}" stroke-opacity="${v === .8 ? .5 : 1}" stroke-dasharray="3 4"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${pct(v)}</text>`; });
+    const pts = dias.map((d, i) => d.cache == null ? null : [m.l + iw * i / n, m.t + ih - ih * d.cache]);
+    let caminho = "", area = "";
+    let seg = [];
+    const fecha = () => { if (seg.length) { caminho += "M" + seg.map(p => p.join(",")).join("L"); area += `M${seg[0][0]},${m.t + ih}L` + seg.map(p => p.join(",")).join("L") + `L${seg[seg.length - 1][0]},${m.t + ih}Z`; } seg = []; };
+    pts.forEach(p => { if (p) seg.push(p); else fecha(); }); fecha();
+    s += `<defs><linearGradient id="gc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${cor("c-lido")}" stop-opacity=".35"/><stop offset="1" stop-color="${cor("c-lido")}" stop-opacity="0"/></linearGradient></defs>`;
+    s += `<path d="${area}" fill="url(#gc)"/><path d="${caminho}" fill="none" stroke="${cor("c-lido")}" stroke-width="2"/>`;
+    const ult = pts.filter(Boolean).pop();
+    if (ult) s += `<circle cx="${ult[0]}" cy="${ult[1]}" r="4" fill="${cor("c-lido")}"/>`;
+    el("grafico-cache").innerHTML = pts.some(Boolean) ? s + "</svg>" : `<div class="vazio">Sem dados de cache no período.</div>`;
+  })();
+
+  // Advisor
+  const mediaEnt = A.chamadas ? A.entrada / A.chamadas : 0, mediaSai = A.chamadas ? A.saida / A.chamadas : 0;
+  el("kpis-advisor").innerHTML = [
+    ["Chamadas", A.chamadas.toLocaleString("pt-BR"), "no período"],
+    ["Lido por chamada", fmt(mediaEnt), "tokens de contexto, sem cache"],
+    ["Conselho médio", fmt(mediaSai), mediaSai > 900 ? "longo: peça até 80 palavras" : "tokens de saída"],
+  ].map(([r, v, n]) => `<div class="kpi"><h3>${r}</h3><div class="valor">${v}</div><div class="nota">${n}</div></div>`).join("");
+
+  // Subagentes
+  const subs = U.subagentes || [];
+  const chipFam = f => `<span class="chip"><i style="background:${cor(f)}"></i>${FAM[f] || f}</span>`;
+  el("tabela-sub").innerHTML = subs.length ? `<table><thead><tr><th>Tipo</th><th class="num">Chamadas</th><th>Modelo</th><th class="num">Tokens</th></tr></thead><tbody>${subs.map(s => `<tr><td>${esc(s.tipo)}</td><td class="num">${s.chamadas}</td><td>${Object.keys(s.modelos).map(chipFam).join(" ")}</td><td class="num">${fmt(s.tokens)}</td></tr>`).join("")}</tbody></table>` : `<div class="vazio">Nenhum subagente rodou no período. Peça ao Claude para delegar buscas e testes ao <code>explorador</code> e ao <code>executor-testes</code>.</div>`;
+
+  // Alertas
+  const alertas = [];
+  const add = (nivel, titulo, texto) => alertas.push({ nivel, titulo, texto });
+  const semModelo = (C.agentes || []).filter(a => !a.modelo && !a.claude_plus).map(a => a.nome);
+  if (C.subagent_env && semModelo.length) add("critico", `${semModelo.length} subagente(s) vão rodar em ${esc(C.subagent_env)}`, `<code>CLAUDE_CODE_SUBAGENT_MODEL=${esc(C.subagent_env)}</code> vale para quem não declara <code>model:</code>: ${semModelo.slice(0, 6).map(esc).join(", ")}${semModelo.length > 6 ? "…" : ""}. Declare <code>model:</code> neles ou retire a variável.`);
+  if (C.force) add("critico", "FORCE ligado", "<code>CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1</code> ignora o <code>model</code> de todos os subagentes: o revisor também cai para Haiku.");
+  if (!C.advisorModel) add("aviso", "Advisor desligado", "Ligue com <code>/advisor opus</code> ou <code>\"advisorModel\": \"opus\"</code> no settings.");
+  const fp = fam(C.model) || "opus", fa = fam(C.advisorModel);
+  if (fa && RANK[fa] < RANK[fp]) add("critico", "Par inválido", `Advisor ${FAM[fa]} abaixo do principal ${FAM[fp]}: ele não é anexado, sem erro.`);
+  if (fa === "haiku") add("critico", "Haiku não pode ser advisor", "Use Opus, Fable ou Sonnet como conselheiro.");
+  if (C.model && fam(C.model) && fam(C.model) !== famPrincipal && totPrincipal) add("info", `Executor do período: ${mix("principal")}`, `O principal está configurado como <code>${esc(C.model)}</code>, mas o período foi dominado por ${FAM[famPrincipal]}. A troca vale a partir das sessões novas; compare de novo em alguns dias.`);
+  if (!C.model) add("info", "Modelo principal no padrão da conta", "Para o Sonnet dirigir, use <code>\"model\": \"sonnet\"</code> no settings.");
+  if (baseCache && taxaCache < .7) add("aviso", `Cache em ${pct(taxaCache)}`, "Escolha modelo e effort no início, evite <code>/compact</code> no meio e prefira <code>/rewind</code> para abandonar um caminho.");
+  const pesados = subs.filter(s => s.modelos.opus && /explor|explore|test|busca|leitura/i.test(s.tipo));
+  if (pesados.length) add("aviso", "Leitura rodando em Opus", `${pesados.map(s => esc(s.tipo)).join(", ")} rodou em Opus. Leitura e testes rendem o mesmo em Haiku.`);
+  if (!C.bloco_claude_md) add("aviso", "Regra padrão fora do CLAUDE.md", "Sem o bloco do Claude+, a regra só vale quando a skill é chamada. Rode o instalador de novo.");
+  if (!alertas.some(a => a.nivel === "critico" || a.nivel === "aviso")) add("ok", "Configuração em ordem", "Principal, advisor e subagentes estão como o Claude+ recomenda.");
+  const ordemNivel = { critico: 0, aviso: 1, info: 2, ok: 3 };
+  alertas.sort((a, b) => ordemNivel[a.nivel] - ordemNivel[b.nivel]);
+  const agentesHtml = (C.agentes || []).length ? `<div class="tabela"><table><thead><tr><th>Subagente</th><th>model:</th></tr></thead><tbody>${C.agentes.map(a => `<tr><td>${esc(a.nome)}</td><td>${a.modelo ? chipFam(fam(a.modelo) || a.modelo) : `<span class="mudo">herda${C.subagent_env ? " → " + esc(C.subagent_env) : ""}</span>`}</td></tr>`).join("")}</tbody></table></div>` : "";
+  el("alertas").innerHTML = alertas.map(a => `<div class="alerta ${a.nivel}"><div><b>${a.titulo}</b><p>${a.texto}</p></div></div>`).join("") + agentesHtml;
+
+  // Sessões
+  const ss = U.top_sessoes || [];
+  el("tabela-sessoes").innerHTML = ss.length ? `<table><thead><tr><th>Dia</th><th>Modelo dominante</th><th class="num">Tokens</th><th class="num">Cache</th><th class="num">Subagentes</th><th class="num">Advisor</th></tr></thead><tbody>${ss.map(s => `<tr><td class="dado">${esc(s.dia || "-")}</td><td>${chipFam(s.modelo)}</td><td class="num">${fmt(s.tokens)}</td><td class="num">${pct(s.cache)}</td><td class="num">${s.subagentes} · ${fmt(s.tokens_sub)}</td><td class="num">${s.advisor}</td></tr>`).join("")}</tbody></table>` : `<div class="vazio">Nenhuma sessão no período.</div>`;
+
+  // Checklist (guardado só neste navegador)
+  const itens = ["/clear entre tarefas não relacionadas", "/compact em pausas naturais, com instruções de foco", "Sonnet como principal; Opus só no advisor", "model: haiku nos subagentes de leitura e testes", "/context e /mcp para desligar o MCP que não usa", "CLIs (gh, aws) em vez de MCP quando der", "Hook que filtra a saída de testes e logs", "CLAUDE.md com menos de 200 linhas", "Effort baixo em tarefa simples", "Delegar operações verbosas a subagentes", "Prompts específicos, com arquivo e função", "Modo plano antes de tarefa complexa"];
+  let marcados = {};
+  try { marcados = JSON.parse(localStorage.getItem("claude-plus-checklist") || "{}"); } catch (e) { marcados = {}; }
+  const progresso = () => { const n = itens.filter((_, i) => marcados[i]).length; el("progresso-check").textContent = `${n} de ${itens.length} hábitos marcados (fica salvo só neste navegador)`; };
+  el("checklist").innerHTML = itens.map((t, i) => `<label for="chk-${i}"><input type="checkbox" id="chk-${i}" data-i="${i}" ${marcados[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("");
+  el("checklist").addEventListener("change", e => { const i = e.target.dataset.i; if (i == null) return; marcados[i] = e.target.checked; try { localStorage.setItem("claude-plus-checklist", JSON.stringify(marcados)); } catch (er) {} progresso(); });
+  progresso();
+
+  el("rodape-gerado").textContent = D.gerado_em ? `Gerado em ${new Date(D.gerado_em).toLocaleString("pt-BR")} com os registros locais do Claude Code · Claude+ ${D.versao}` : "Exemplo sem dados: rode /painel-plus para gerar o seu.";
+
+  // Fluxo vivo
+  const cv = el("canvas-fluxo"), ctx = cv.getContext("2d");
+  const famAdv = dominante("advisor", fam(C.advisorModel) || "opus");
+  const famSub = dominante("subagente", fam(C.subagent_env) || "haiku");
+  const ligacoes = [
+    { de: "voce", para: "exec", v: (pr.entrada || 0) + (pr.cache_gravado || 0), cor: "c-entrada", rot: "pedidos e contexto novo" },
+    { de: "cache", para: "exec", v: pr.cache_lido || 0, cor: "c-lido", rot: "lido do cache" },
+    { de: "exec", para: "adv", v: (P.advisor || {}).entrada + (P.advisor || {}).cache_lido || 0, cor: famAdv, rot: "conversa enviada ao advisor" },
+    { de: "adv", para: "exec", v: (P.advisor || {}).saida || 0, cor: famAdv, rot: "conselho" },
+    { de: "exec", para: "sub", v: totSub - ((P.subagente || {}).saida || 0), cor: famSub, rot: "trabalho delegado" },
+    { de: "sub", para: "exec", v: (P.subagente || {}).saida || 0, cor: famSub, rot: "resumo" },
+    { de: "exec", para: "voce", v: pr.saida || 0, cor: "c-saida", rot: "respostas" },
+  ];
+  const nos = {
+    voce: { rot: "Você", sub: "pedidos", cor: "texto" },
+    cache: { rot: "Cache", sub: pct(taxaCache) + " da entrada", cor: "c-lido" },
+    exec: { rot: "Executor", sub: FAM[famPrincipal] + " · " + fmt(totPrincipal), cor: famPrincipal },
+    adv: { rot: "Advisor", sub: FAM[famAdv] + " · " + A.chamadas + " chamadas", cor: famAdv },
+    sub: { rot: "Subagentes", sub: FAM[famSub] + " · " + fmt(totSub), cor: famSub },
+  };
+  el("legenda-fluxo").innerHTML = ligacoes.map(l => `<span><i style="background:${cor(l.cor)}"></i>${l.rot}: <b class="dado">${fmt(l.v)}</b></span>`).join("");
+  const maxLig = Math.max(1, ...ligacoes.map(l => l.v));
+  let W = 0, H = 0, particulas = [];
+  function posicoes() {
+    const estreito = W < 640;
+    if (estreito) return { voce: [W * .5, H * .1], cache: [W * .18, H * .45], exec: [W * .5, H * .45], adv: [W * .82, H * .45], sub: [W * .5, H * .86] };
+    return { voce: [W * .1, H * .5], cache: [W * .32, H * .16], exec: [W * .45, H * .5], adv: [W * .82, H * .22], sub: [W * .82, H * .78] };
+  }
+  function tamanho() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function curva(a, b, desvio) {
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    return [a, [mx - dy / len * desvio, my + dx / len * desvio], b];
+  }
+  const ponto = (c, t) => { const u = 1 - t; return [u * u * c[0][0] + 2 * u * t * c[1][0] + t * t * c[2][0], u * u * c[0][1] + 2 * u * t * c[1][1] + t * t * c[2][1]]; };
+  function desenhar(tempo) {
+    ctx.clearRect(0, 0, W, H);
+    const pos = posicoes();
+    const curvas = ligacoes.map(l => curva(pos[l.de], pos[l.para], (l.de < l.para ? 1 : -1) * Math.min(W, H) * .08));
+    ligacoes.forEach((l, i) => {
+      const c = curvas[i];
+      ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.quadraticCurveTo(c[1][0], c[1][1], c[2][0], c[2][1]);
+      ctx.strokeStyle = cor(l.cor); ctx.globalAlpha = l.v ? .22 : .07;
+      ctx.lineWidth = 1 + 9 * Math.sqrt(l.v / maxLig); ctx.stroke(); ctx.globalAlpha = 1;
+    });
+    particulas.forEach(p => {
+      const c = curvas[p.l]; const [x, y] = ponto(c, p.t);
+      ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.fillStyle = cor(ligacoes[p.l].cor);
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
+    });
+    Object.entries(pos).forEach(([k, [x, y]]) => {
+      const n = nos[k], r = k === "exec" ? 40 : 30;
+      const pulso = reduz ? 0 : Math.sin(tempo / 600 + x) * 2;
+      ctx.beginPath(); ctx.arc(x, y, r + 6 + pulso, 0, Math.PI * 2); ctx.fillStyle = cor(n.cor); ctx.globalAlpha = .12; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = cor("painel-2"); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = cor(n.cor); ctx.stroke();
+      ctx.fillStyle = cor("texto"); ctx.textAlign = "center";
+      ctx.font = `600 ${k === "exec" ? 15 : 13}px ${css.getPropertyValue("--f-display")}`; ctx.fillText(n.rot, x, y + 4);
+      ctx.fillStyle = cor("mudo"); ctx.font = `11px ${css.getPropertyValue("--f-dado")}`; ctx.fillText(n.sub, x, y + r + 18);
+    });
+  }
+  let ultimo = 0;
+  function quadro(t) {
+    const dt = Math.min(50, t - (ultimo || t)); ultimo = t;
+    ligacoes.forEach((l, i) => {
+      if (!l.v) return;
+      const taxa = .4 + 4 * Math.sqrt(l.v / maxLig);
+      if (Math.random() < taxa * dt / 100) particulas.push({ l: i, t: 0, v: .00025 + Math.random() * .00025, r: 1.6 + 2.6 * Math.sqrt(l.v / maxLig) });
+    });
+    particulas.forEach(p => p.t += p.v * dt);
+    particulas = particulas.filter(p => p.t < 1).slice(-420);
+    desenhar(t);
+    requestAnimationFrame(quadro);
+  }
+  tamanho();
+  window.addEventListener("resize", () => { tamanho(); if (reduz) desenhar(0); });
+  if (reduz) desenhar(0); else requestAnimationFrame(quadro);
+})();
+</script>

@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Skill, subagentes, plugin, instaladores e README
         run: python tests/validate_repo.py
+      - name: Painel com dados fictícios
+        run: python tests/test_painel.py
       - name: Sintaxe dos scripts bash
         run: bash -n install.sh && bash -n uninstall.sh
       - name: ShellCheck
@@ -51,6 +53,9 @@ jobs:
         run: |
           H="$CLAUDE_PLUS_HOME/.claude"
           test -f "$H/skills/eficiencia-plus/SKILL.md"
+          test -f "$H/skills/painel-plus/SKILL.md"
+          test -f "$H/claude-plus/painel.html"
+          grep -q 'const DADOS = {' "$H/claude-plus/painel.html"
           test -f "$H/agents/explorador.md"
           test -f "$H/agents/executor-testes.md"
           grep -q 'Meu.' "$H/agents/revisor.md"
@@ -69,6 +74,8 @@ jobs:
           bash uninstall.sh
           H="$CLAUDE_PLUS_HOME/.claude"
           test ! -e "$H/skills/eficiencia-plus"
+          test ! -e "$H/skills/painel-plus"
+          test ! -e "$H/claude-plus"
           test ! -e "$H/agents/explorador.md"
           grep -q 'Meu.' "$H/agents/revisor.md"
           ! grep -q 'claude-plus' "$H/CLAUDE.md"
@@ -101,6 +108,8 @@ jobs:
           $H = "$env:CLAUDE_PLUS_HOME\.claude"
           if (-not (Test-Path "$H\skills\eficiencia-plus\SKILL.md")) { throw 'skill nao instalada' }
           if (-not (Test-Path "$H\agents\revisor.md")) { throw 'subagente nao instalado' }
+          if (-not (Test-Path "$H\skills\painel-plus\SKILL.md")) { throw 'skill do painel nao instalada' }
+          if (-not (Select-String -Path "$H\claude-plus\painel.html" -Pattern 'const DADOS = \{' -Quiet)) { throw 'painel nao gerado' }
           $c = Get-Content "$H\CLAUDE.md" -Raw -Encoding UTF8
           if (([regex]::Matches($c, 'claude-plus:inicio')).Count -ne 1) { throw 'bloco duplicado ou ausente' }
           if ($c -notmatch 'Sou professora') { throw 'conteudo do usuario perdido' }
@@ -112,5 +121,6 @@ jobs:
           if ($c -notmatch 'Sou professora') { throw 'conteudo do usuario perdido na remocao' }
           if (Test-Path "$H\skills\eficiencia-plus") { throw 'skill nao removida' }
           if (Test-Path "$H\agents\revisor.md") { throw 'subagente nao removido' }
+          if (Test-Path "$H\claude-plus") { throw 'painel nao removido' }
           python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')); assert s=={'theme':'dark','permissions':{'allow':['Bash(ls)']},'env':{'FOO':'1'}}, s" "$H\settings.json"
           if ($LASTEXITCODE -ne 0) { throw 'settings.json nao restaurado' }

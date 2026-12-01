@@ -13,6 +13,7 @@ Só a versão mais recente (branch `main` e a última tag) recebe correções.
 - **Instaladores** (`install.*`, `uninstall.*`, `scripts/merge_settings.py`): apagar ou sobrescrever algo fora da pasta da skill, dos três subagentes do Claude+, do bloco marcado do `CLAUDE.md` ou das três chaves do `settings.json`.
 - **Skill, subagentes e ativação**: instruções que levem o agente a expor dados, executar algo não pedido ou ignorar regras de segurança.
 - **Plugin** (`.claude-plugin/`, `hooks/`): o gancho só imprime um texto, nada mais.
+- **Painel** (`painel/`): ler do registro local algo além de números, modelo, data e tipo de subagente (texto de conversa, nome de projeto, caminho), ou gravar fora de `~/.claude/claude-plus`.
 
 ## Para quem usa
 

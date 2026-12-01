@@ -1,0 +1,27 @@
+name: Informação desatualizada
+description: A documentação oficial mudou e este repositório ficou para trás
+title: "[docs] "
+labels: ["documentação"]
+body:
+  - type: input
+    id: pagina
+    attributes:
+      label: Página oficial
+      description: Link da página da Anthropic que mudou.
+      placeholder: https://code.claude.com/docs/en/...
+    validations:
+      required: true
+  - type: input
+    id: arquivo
+    attributes:
+      label: Arquivo deste repositório
+      placeholder: Documentação de Uso/02-advisor-claude-code.md
+    validations:
+      required: true
+  - type: textarea
+    id: mudanca
+    attributes:
+      label: O que mudou
+      description: Descreva com as suas palavras o que está diferente. Evite colar trechos longos.
+    validations:
+      required: true

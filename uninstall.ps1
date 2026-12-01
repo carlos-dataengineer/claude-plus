@@ -16,11 +16,19 @@ function Uninstall-ClaudePlus {
   $ClaudeDir = Join-Path $HomeDir '.claude'
   $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
-  $target = Join-Path $ClaudeDir "skills/$Name"
-  $manifest = Join-Path $target 'SKILL.md'
-  if ((Test-Path $manifest) -and ((Get-Content $manifest -Raw -Encoding UTF8) -match "(?m)^name:\s*`"?$Name`"?\s*$")) {
-    Remove-Item -Path $target -Recurse -Force
-    Write-Host "  ok Removido $target" -ForegroundColor Green
+  foreach ($s in @($Name, 'painel-plus')) {
+    $target = Join-Path $ClaudeDir "skills/$s"
+    $manifest = Join-Path $target 'SKILL.md'
+    if ((Test-Path $manifest) -and ((Get-Content $manifest -Raw -Encoding UTF8) -match "(?m)^name:\s*`"?$s`"?\s*$")) {
+      Remove-Item -Path $target -Recurse -Force
+      Write-Host "  ok Removido $target" -ForegroundColor Green
+    }
+  }
+
+  $pdir = Join-Path $ClaudeDir 'claude-plus'
+  if (Test-Path (Join-Path $pdir '.claude-plus')) {
+    Remove-Item -Path $pdir -Recurse -Force
+    Write-Host "  ok Removido o painel em $pdir" -ForegroundColor Green
   }
 
   foreach ($a in $Agents) {
@@ -56,7 +64,10 @@ function Uninstall-ClaudePlus {
         $cur.env.PSObject.Properties.Remove('CLAUDE_CODE_SUBAGENT_MODEL'); $changed = $true
         if (@($cur.env.PSObject.Properties).Count -eq 0) { $cur.PSObject.Properties.Remove('env') }
       }
-      if ($changed) {
+      if ($changed -and @($cur.PSObject.Properties).Count -eq 0) {
+        Remove-Item -Path $settings -Force
+        Write-Host "  ok Ajustes do Claude+ retirados ($settings ficou vazio e foi apagado)" -ForegroundColor Green
+      } elseif ($changed) {
         Remove-TypeData System.Array -ErrorAction SilentlyContinue
         [IO.File]::WriteAllText($settings, ($cur | ConvertTo-Json -Depth 64) + "`n", $Utf8)
         Write-Host "  ok Ajustes do Claude+ retirados de $settings" -ForegroundColor Green

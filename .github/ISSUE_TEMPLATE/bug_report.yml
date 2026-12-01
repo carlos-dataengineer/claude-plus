@@ -1,0 +1,56 @@
+name: Algo não funciona
+description: Um script, template ou instrução deste repositório não se comporta como descrito
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por reportar! Não inclua chaves, tokens ou dados privados.
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: como-reproduzir
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Rodei o install.ps1 (ou install.sh)
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema operacional
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: versao-claude-code
+    attributes:
+      label: Versão do Claude Code
+      description: Saída de `claude --version`.
+  - type: dropdown
+    id: provedor
+    attributes:
+      label: Como você acessa o Claude
+      options:
+        - API da Anthropic
+        - Assinatura (Pro, Max, Team, Enterprise)
+        - Amazon Bedrock
+        - Google Cloud Agent Platform
+        - Microsoft Foundry
+        - Gateway próprio
+  - type: textarea
+    id: saida
+    attributes:
+      label: Saída do terminal
+      render: shell
