@@ -25,7 +25,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSAO = "1.2.0"
+VERSAO = "1.3.0"
 AQUI = Path(__file__).resolve().parent
 CAMPOS = ("entrada", "saida", "cache_lido", "cache_gravado")
 
@@ -56,6 +56,31 @@ def somar(alvo: dict, u: dict) -> None:
 
 def total(d: dict) -> int:
     return sum(d.get(c, 0) for c in CAMPOS)
+
+
+def local_dt(ts: str):
+    """Timestamp ISO em UTC (com Z) -> datetime no fuso local. Funciona no Python 3.8+."""
+    if not ts:
+        return None
+    try:
+        return dt.datetime.fromisoformat(ts.replace("Z", "+00:00")[:32]).astimezone()
+    except ValueError:
+        try:
+            return dt.datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=dt.timezone.utc).astimezone()
+        except ValueError:
+            return None
+
+
+def partes_uso(modelo: str | None, u: dict, papel: str) -> list:
+    """Quebra o usage de uma resposta em partes (papel, família, campos). O advisor vem em iterations."""
+    iteracoes = u.get("iterations") if isinstance(u.get("iterations"), list) else None
+    saida = []
+    for it in iteracoes or [dict(u, type="message")]:
+        if not isinstance(it, dict):
+            continue
+        eh_advisor = str(it.get("type", "")).startswith("advisor")
+        saida.append(("advisor" if eh_advisor else papel, familia(it.get("model") if eh_advisor else modelo), _u(it)))
+    return saida
 
 
 def ler_mensagens(arquivo: Path, desde: str) -> dict:
@@ -96,6 +121,9 @@ def coletar(claude: Path, dias: int) -> dict:
     papel_modelo: dict = {p: defaultdict(int) for p in por_papel}
     por_modelo: dict = defaultdict(lambda: {**vazio(), "mensagens": 0})
     por_dia: dict = defaultdict(lambda: defaultdict(int))
+    tipos_dia: dict = defaultdict(vazio)
+    calor = [[0] * 24 for _ in range(7)]       # dia da semana (0 = segunda) x hora local, total
+    calor_sc = [[0] * 24 for _ in range(7)]    # idem, sem cache lido
     cache_dia: dict = defaultdict(vazio)
     sub_tipos: dict = defaultdict(lambda: {"chamadas": 0, "tokens": 0, "modelos": defaultdict(int)})
     advisor = {"chamadas": 0, "entrada": 0, "saida": 0, "modelos": defaultdict(int)}
@@ -115,7 +143,8 @@ def coletar(claude: Path, dias: int) -> dict:
         def registrar(msgs: dict, papel: str, tipo_sub: str | None = None) -> None:
             nonlocal mensagens
             for ts, modelo, u in msgs.values():
-                dia = ts[:10] if ts else None
+                ld = local_dt(ts)
+                dia = ld.strftime("%Y-%m-%d") if ld else None
                 if dia and (s["dia"] is None or dia < s["dia"]):
                     s["dia"] = dia
                 iteracoes = u.get("iterations") if isinstance(u.get("iterations"), list) else None
@@ -133,6 +162,9 @@ def coletar(claude: Path, dias: int) -> dict:
                     t = total(_u(it))
                     if dia:
                         por_dia[dia][fm] += t
+                        somar(tipos_dia[dia], it)
+                        calor[ld.weekday()][ld.hour] += t
+                        calor_sc[ld.weekday()][ld.hour] += t - int(it.get("cache_read_input_tokens") or 0)
                     s["tokens"] += t
                     s["modelo"][fm] += t
                     if eh_advisor:
@@ -191,13 +223,15 @@ def coletar(claude: Path, dias: int) -> dict:
 
     sessoes.sort(key=lambda x: x["tokens"], reverse=True)
     dias_lista = []
+    hoje_local = dt.datetime.now().astimezone()
     for i in range(dias - 1, -1, -1):
-        dia = (agora - dt.timedelta(days=i)).strftime("%Y-%m-%d")
+        dia = (hoje_local - dt.timedelta(days=i)).strftime("%Y-%m-%d")
         c = cache_dia.get(dia, vazio())
         base = c["entrada"] + c["cache_lido"] + c["cache_gravado"]
         dias_lista.append({
             "dia": dia,
             "modelos": dict(por_dia.get(dia, {})),
+            "tipos": dict(tipos_dia.get(dia, vazio())),
             "cache": round(c["cache_lido"] / base, 4) if base else None,
         })
 
@@ -208,6 +242,9 @@ def coletar(claude: Path, dias: int) -> dict:
         "papel_modelo": {p: {k: v for k, v in m.items() if v} for p, m in papel_modelo.items()},
         "por_modelo": {k: dict(v) for k, v in por_modelo.items()},
         "por_dia": dias_lista,
+        "calor": calor,
+        "calor_sem_cache": calor_sc,
+        "fuso": hoje_local.strftime("%z"),
         "subagentes": sorted(
             ({"tipo": k, "chamadas": v["chamadas"], "tokens": v["tokens"], "modelos": dict(v["modelos"])}
              for k, v in sub_tipos.items()),
@@ -257,7 +294,26 @@ def ler_config(claude: Path) -> dict:
         pass
     for nome in ("eficiencia-plus", "painel-plus"):
         cfg["skills"][nome] = (claude / "skills" / nome / "SKILL.md").is_file()
+    cfg["orcamento"] = ler_orcamento(claude)
     return cfg
+
+
+ORCAMENTO_PADRAO = {"diario": 0, "semanal": 0, "metrica": "sem_cache", "alerta": 80}
+
+
+def ler_orcamento(claude: Path) -> dict:
+    """Metas de consumo salvas pelo painel ao vivo (~/.claude/claude-plus/orcamento.json). 0 = sem meta."""
+    o = dict(ORCAMENTO_PADRAO)
+    try:
+        d = json.loads((claude / "claude-plus" / "orcamento.json").read_text(encoding="utf-8"))
+        for k in ("diario", "semanal", "alerta"):
+            if isinstance(d.get(k), (int, float)) and d[k] >= 0:
+                o[k] = int(d[k])
+        if d.get("metrica") in ("sem_cache", "total", "saida"):
+            o["metrica"] = d["metrica"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return o
 
 
 def montar(dados: dict, artefato: bool) -> str:

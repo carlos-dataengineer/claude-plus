@@ -147,7 +147,7 @@ if [ "$NO_PAINEL" != "1" ]; then
     warn "$PDIR já existe e não é do Claude+. Pulei o painel."
   else
     mkdir -p "$PDIR"
-    cp "$ROOT/painel/gerar_painel.py" "$ROOT/painel/painel.html" "$PDIR/"
+    cp "$ROOT/painel/gerar_painel.py" "$ROOT/painel/painel_vivo.py" "$ROOT/painel/painel.html" "$PDIR/"
     printf 'claude-plus\n' > "$PDIR/.claude-plus"
     if [ -n "$PY" ]; then
       CLAUDE_PLUS_HOME="$HOME_DIR" "$PY" "$PDIR/gerar_painel.py" || warn "Não consegui gerar o painel agora; rode /painel-plus depois."
@@ -162,5 +162,6 @@ if [ "$SETTINGS" != "1" ]; then
   printf '  Para usar Sonnet como principal, Opus como advisor e Haiku nos subagentes,\n'
   printf '  rode de novo com --settings ou digite /advisor opus numa sessão.\n'
 fi
-printf '  Para ver o painel de tokens como artefato, digite /painel-plus no Claude Code.\n'
+printf '  Painel de tokens: digite /painel-plus no Claude Code (abre o artefato e o modo ao vivo).\n'
+printf '  Painel ao vivo direto: python ~/.claude/claude-plus/painel_vivo.py  ->  http://127.0.0.1:47850\n'
 printf '  Confira o efeito com /usage e com o painel antes e depois.\n\n'

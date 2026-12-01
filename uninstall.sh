@@ -20,6 +20,13 @@ for s in $NAME painel-plus; do
 done
 
 if [ -f "$CLAUDE_DIR/claude-plus/.claude-plus" ]; then
+  # encerra o painel ao vivo, se estiver rodando
+  for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys' >/dev/null 2>&1; then
+      "$c" "$CLAUDE_DIR/claude-plus/painel_vivo.py" --parar >/dev/null 2>&1 || true
+      break
+    fi
+  done
   rm -rf "$CLAUDE_DIR/claude-plus"
   printf '  ok Removido o painel em %s\n' "$CLAUDE_DIR/claude-plus"
 fi

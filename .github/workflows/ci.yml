@@ -22,6 +22,8 @@ jobs:
         run: python tests/validate_repo.py
       - name: Painel com dados fictícios
         run: python tests/test_painel.py
+      - name: Painel ao vivo (rastreador e segurança do servidor)
+        run: python tests/test_vivo.py
       - name: Sintaxe dos scripts bash
         run: bash -n install.sh && bash -n uninstall.sh
       - name: ShellCheck

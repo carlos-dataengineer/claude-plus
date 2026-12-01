@@ -170,7 +170,7 @@ function Install-ClaudePlus {
         Write-Warning "$pdir ja existe e nao e do Claude+. Pulei o painel."
       } else {
         New-Item -ItemType Directory -Path $pdir -Force | Out-Null
-        Copy-Item -Path (Join-Path $root 'painel/gerar_painel.py'), (Join-Path $root 'painel/painel.html') -Destination $pdir -Force
+        Copy-Item -Path (Join-Path $root 'painel/gerar_painel.py'), (Join-Path $root 'painel/painel_vivo.py'), (Join-Path $root 'painel/painel.html') -Destination $pdir -Force
         [IO.File]::WriteAllText((Join-Path $pdir '.claude-plus'), "claude-plus`n", $Utf8)
         $py = $null
         foreach ($c in @('py -3', 'python', 'python3')) {
@@ -206,7 +206,8 @@ function Install-ClaudePlus {
     Write-Host '  Para usar Sonnet como principal, Opus como advisor e Haiku nos subagentes,'
     Write-Host '  rode de novo com -Settings (ou $env:CLAUDE_PLUS_SETTINGS=1) ou digite /advisor opus numa sessao.'
   }
-  Write-Host '  Para ver o painel de tokens como artefato, digite /painel-plus no Claude Code.'
+  Write-Host '  Painel de tokens: digite /painel-plus no Claude Code (abre o artefato e o modo ao vivo).'
+  Write-Host '  Painel ao vivo direto: python ~\.claude\claude-plus\painel_vivo.py  ->  http://127.0.0.1:47850'
   Write-Host '  Confira o efeito com /usage e com o painel antes e depois.'
   Write-Host ''
 }

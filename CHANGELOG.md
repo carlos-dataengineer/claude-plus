@@ -2,6 +2,22 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] - 2026-12-01
+
+### Adicionado
+- **Painel ao vivo** (`painel/painel_vivo.py`): servidor local em `127.0.0.1:47850` que acompanha os registros do Claude Code enquanto são escritos e entrega só os tokens novos (cada resposta contada uma vez, linha incompleta guardada, arquivos novos de sessão e de subagente detectados). Cada resposta vira uma rajada no fluxo, sobe os contadores e entra no log real; sem atividade, o fluxo desacelera.
+- **Painel em abas**, cada uma ocupando a tela: Ao vivo, Consumo, Monitor, Distribuição, Advisor e subagentes, Configuração e Sessões.
+- **Consumo e gestão**: hoje, esta semana, semana passada e média; metas diária e semanal com projeção e alerta (padrão: sem cache lido); consumo diário, por semana, composição de hoje e mapa de calor dia da semana × hora.
+- Metas salvas em `~/.claude/claude-plus/orcamento.json` (modo ao vivo) ou no navegador (artefato).
+- Teste do rastreador e da segurança do servidor (`tests/test_vivo.py`).
+
+### Corrigido
+- Dias e horas agora no fuso local (antes, em UTC: depois das 21h em Brasília o uso caía no dia seguinte).
+- Números que sobem no fluxo não se amontoam mais sobre o executor.
+
+### Segurança
+- O servidor ao vivo escuta só em 127.0.0.1, recusa outro `Host`, não envia CORS e só aceita gravar as metas com `Origin` da própria página.
+
 ## [1.2.0] - 2026-12-01
 
 ### Adicionado

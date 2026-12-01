@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Claude+: uso eficiente do Claude (Sonnet executa, Opus aconselha, Haiku nos subagentes).",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "plugins": [
     {
       "name": "claude-plus",
       "source": "./",
       "description": "Skills eficiencia-plus e painel-plus (painel de tokens), subagentes explorador, executor-testes e revisor, e a regra padrão ativa em toda sessão.",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "category": "productivity"
     }
   ]

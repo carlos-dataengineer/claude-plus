@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/mai
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
 | `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
-| `--ref v1.2.0` | `CLAUDE_PLUS_REF=v1.2.0` | Instala uma versão específica |
+| `--ref v1.3.0` | `CLAUDE_PLUS_REF=v1.3.0` | Instala uma versão específica |
 
 Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
 
@@ -118,24 +118,30 @@ Baixe `eficiencia-plus-skill.zip` na [página de releases](https://github.com/ca
 
 ## 📊 Painel de tokens
 
-O painel lê os registros locais do Claude Code e mostra, com os **seus** números dos últimos 30 dias, como os tokens circulam entre os papéis. Ele é gerado na instalação e atualizado sempre que você digita `/painel-plus`, que também o publica como **artefato privado**.
+O painel lê os registros locais do Claude Code e mostra, com os **seus** números, como os tokens circulam e quanto você gasta por dia e por semana. É uma página em **abas**, cada uma ocupando a tela inteira, e funciona em dois modos:
 
-| Módulo | O que mostra |
+| Modo | Como abrir | O que faz |
+|---|---|---|
+| **Ao vivo** (tempo real) | `/painel-plus`, ou `python ~/.claude/claude-plus/painel_vivo.py` e abrir `http://127.0.0.1:47850` | Um servidor local acompanha os registros enquanto são escritos. Cada resposta do Claude Code vira uma rajada de partículas na ligação certa, do tamanho dos tokens dela; contadores de hoje e da semana sobem na hora; o log mostra respostas reais; sem atividade, o fluxo desacelera e mostra "ocioso" |
+| **Artefato** | `/painel-plus` (publica como artefato privado) | Foto do momento com o período em reprodução (um dia a cada 2 s). Abre em qualquer lugar, mas não lê dados em tempo real |
+
+| Aba | O que mostra |
 |---|---|
-| **Fluxo vivo** | Você → executor → advisor, subagentes e cache, com partículas com rastro, tracejado correndo no sentido do fluxo, ondas de chegada, anéis orbitais e varredura de radar; a espessura segue os tokens reais |
-| **Monitor do período** | Reprodução dos seus dias reais (um dia a cada 2 s): osciloscópio de tokens por segundo, dia, ritmo e modelo do dia; o fluxo acelera ou desacelera com o volume daquele dia |
-| **Eventos** | Log rolando no ritmo do dia em reprodução, com tamanhos na proporção real de cada ligação (simulação identificada como tal) |
-| **Indicadores** | Tokens do período, parte da entrada que veio do cache, parcela em subagentes, chamadas ao advisor e saída gerada |
-| **Distribuição** | Cache lido, cache gravado, entrada e saída por papel (executor, subagentes, advisor) e total por família de modelo |
-| **Linha do tempo** | Tokens por dia e por modelo; taxa de cache por dia, com a lista do que quebra e do que mantém o cache |
-| **Advisor** | Quantas chamadas, quanto cada uma relê sem cache e o tamanho médio do conselho |
-| **Subagentes** | Cada tipo chamado, em que modelo rodou e quanto gastou |
-| **Configuração e alertas** | `model`, `advisorModel`, variável dos subagentes, `model:` de cada agente, par inválido, FORCE ligado, leitura rodando em Opus, cache baixo |
-| **Checklist** | Os 12 hábitos de economia da documentação oficial, marcáveis |
+| **Ao vivo** | Indicadores (período, hoje, cache, subagentes, advisor) e o fluxo você → executor → advisor, subagentes e cache, com rastros, tracejado correndo, ondas de chegada, anéis orbitais e varredura de radar |
+| **Consumo** | Hoje, esta semana, semana passada e média por dia; metas diária e semanal com barra, projeção de fechamento e alerta; consumo diário (30 dias), por semana, composição de hoje e mapa de calor dia da semana × hora |
+| **Monitor** | Ao vivo: tokens por segundo reais dos últimos 2 minutos e log de respostas reais. No artefato: reprodução do período e eventos simulados (identificados) |
+| **Distribuição** | Tipos de token por papel e por modelo, linha do tempo por modelo e taxa de cache por dia |
+| **Advisor e subagentes** | Chamadas do advisor, quanto cada uma relê sem cache, tamanho do conselho; cada subagente, modelo e gasto |
+| **Configuração** | Metas de consumo e alertas: variável dos subagentes, `model:` de cada agente, par inválido, FORCE, leitura em Opus, cache baixo |
+| **Sessões** | Sessões que mais gastaram e checklist dos 12 hábitos de economia |
 
-Privacidade: o painel usa só números, nomes de modelo, datas e tipos de subagente. O texto das conversas e os nomes de projeto não entram.
+**Metas:** a meta conta, por padrão, os tokens **sem cache lido** (entrada + gravado + saída), porque leitura de cache é barata e domina o volume. Dá para trocar para "só saída" ou "tudo". A projeção é `consumo até agora ÷ horas decorridas × 24` (dia) e `÷ dias decorridos × 7` (semana). São volumes de tokens, não dinheiro nem limite do plano (para isso, `/usage`).
 
-Movimento: o painel respeita a opção do sistema de reduzir animações. Se ela estiver ligada (no Windows, "Mostrar animações" desligado), clique em **ativar movimento** no topo; a escolha fica salva no navegador. Os números são uma foto de quando o painel foi gerado; o movimento reproduz o período, não lê dados ao vivo.
+**Segurança do modo ao vivo:** o servidor escuta só em `127.0.0.1`, recusa pedidos com outro `Host` (proteção contra DNS rebinding), não libera CORS, aceita gravar só as metas (`~/.claude/claude-plus/orcamento.json`) e usa apenas a biblioteca padrão do Python. Para encerrar: `python ~/.claude/claude-plus/painel_vivo.py --parar`.
+
+Privacidade: o painel usa só números, nomes de modelo, data e hora e tipos de subagente. O texto das conversas e os nomes de projeto não entram.
+
+Movimento: o painel respeita a opção do sistema de reduzir animações. Se ela estiver ligada (no Windows, "Mostrar animações" desligado), clique em **ativar movimento** no topo; a escolha fica salva no navegador.
 
 ## 🧠 Como funciona
 

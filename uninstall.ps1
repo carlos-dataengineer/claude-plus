@@ -27,6 +27,8 @@ function Uninstall-ClaudePlus {
 
   $pdir = Join-Path $ClaudeDir 'claude-plus'
   if (Test-Path (Join-Path $pdir '.claude-plus')) {
+    # encerra o painel ao vivo, se estiver rodando
+    try { Invoke-WebRequest -Uri 'http://127.0.0.1:47850/api/parar' -Method Post -Body '{}' -ContentType 'application/json' -Headers @{ Origin = 'http://127.0.0.1:47850' } -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
     Remove-Item -Path $pdir -Recurse -Force
     Write-Host "  ok Removido o painel em $pdir" -ForegroundColor Green
   }

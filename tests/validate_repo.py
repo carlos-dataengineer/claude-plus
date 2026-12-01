@@ -51,7 +51,7 @@ obrigatorios = [
     "scripts/merge_settings.py", "config/settings.json", "ativacao/sempre-ativo.md",
     ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "hooks/hooks.json",
     f"skills/{NOME}/SKILL.md", "skills/painel-plus/SKILL.md",
-    "painel/gerar_painel.py", "painel/painel.html", "tests/test_painel.py",
+    "painel/gerar_painel.py", "painel/painel_vivo.py", "painel/painel.html", "tests/test_painel.py", "tests/test_vivo.py",
     "README.en.md", "CODE_OF_CONDUCT.md", "docs/guia-rapido.md", "docs/como-funciona.md", "docs/faq.md",
     "Documentação de Uso/README.md",
 ] + [f"agents/{a}.md" for a in AGENTES]
@@ -112,6 +112,9 @@ m = re.search(r'^VERSAO = "([\d.]+)"', ler(ROOT / "painel/gerar_painel.py"), re.
 if not m or m.group(1) != versao:
     falha("painel/gerar_painel.py: VERSAO difere de VERSION")
 painel = ler(ROOT / "painel/painel.html")
+vivo = ler(ROOT / "painel/painel_vivo.py")
+if '"127.0.0.1"' not in vivo or "_host_ok" not in vivo or "Access-Control" in vivo:
+    falha("painel_vivo.py: precisa escutar só em 127.0.0.1, checar o Host e não enviar CORS")
 if "/*__DADOS__*/null" not in painel:
     falha("painel/painel.html: falta o marcador /*__DADOS__*/null")
 if re.search(r"<!doctype|<html|<body", painel, re.I):
