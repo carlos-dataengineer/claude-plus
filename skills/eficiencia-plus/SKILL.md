@@ -3,7 +3,7 @@ name: eficiencia-plus
 description: "Claude+: usa Claude com eficiência (Sonnet executa, Opus aconselha, Haiku nos subagentes), controla custo, contexto e cache. Use ao configurar modelos, advisor, subagentes ou reduzir gasto."
 license: MIT
 metadata:
-  version: 1.3.1
+  version: 1.4.0
 ---
 
 # Claude+ — uso eficiente do Claude (base: documentação oficial da Anthropic)

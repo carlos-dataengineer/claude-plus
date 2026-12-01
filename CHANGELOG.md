@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-12-01
+
+### Adicionado
+- **Vida em todas as abas**: um barramento leva cada resposta (real no modo ao vivo, da reprodução no artefato) a todas as abas. Os números deslizam até o valor novo; "+X" sobe em Hoje, Esta semana e nas metas; as linhas do papel e do modelo acendem; a hora atual pulsa no mapa de calor; a barra de hoje brilha; a ponta da curva do cache pulsa.
+- Ritmo global (`--vel`): listras nas barras e feixe na borda dos módulos aceleram com a atividade e desaceleram quando o Claude Code fica ocioso.
+- **Constelação de agentes** (aba Advisor e subagentes): executor no centro, advisor e cada tipo de subagente em órbita, com tamanho pelo gasto; partículas até o subagente que rodou e feixe a cada chamada do advisor.
+- **Saúde da configuração** (aba Configuração): nota de 0 a 100 num anel animado; alertas críticos pulsam.
+- **Linha "agora"** (aba Sessões): o que chegou desde que o painel abriu, crescendo ao vivo.
+- Cada aba se redesenha com os dados mais novos ao ser aberta.
+
 ## [1.3.1] - 2026-12-01
 
 ### Corrigido

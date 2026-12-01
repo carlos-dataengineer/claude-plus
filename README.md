@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/mai
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
 | `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
-| `--ref v1.3.1` | `CLAUDE_PLUS_REF=v1.3.1` | Instala uma versão específica |
+| `--ref v1.4.0` | `CLAUDE_PLUS_REF=v1.4.0` | Instala uma versão específica |
 
 Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
 
@@ -131,15 +131,17 @@ O painel lê os registros locais do Claude Code e mostra, com os **seus** númer
 | **Consumo** | Hoje, esta semana, semana passada e média por dia; metas diária e semanal com barra, projeção de fechamento e alerta; consumo diário (30 dias), por semana, composição de hoje e mapa de calor dia da semana × hora |
 | **Monitor** | Ao vivo: tokens por segundo reais dos últimos 2 minutos e log de respostas reais. No artefato: reprodução do período e eventos simulados (identificados) |
 | **Distribuição** | Tipos de token por papel e por modelo, linha do tempo por modelo e taxa de cache por dia |
-| **Advisor e subagentes** | Chamadas do advisor, quanto cada uma relê sem cache, tamanho do conselho; cada subagente, modelo e gasto |
-| **Configuração** | Metas de consumo e alertas: variável dos subagentes, `model:` de cada agente, par inválido, FORCE, leitura em Opus, cache baixo |
-| **Sessões** | Sessões que mais gastaram e checklist dos 12 hábitos de economia |
+| **Advisor e subagentes** | Constelação viva: cada tipo de subagente orbita o executor, com tamanho pelo gasto; as partículas voam até o subagente que acabou de rodar e cada chamada do advisor dispara um feixe. Mais: chamadas do advisor, quanto cada uma relê sem cache, modelo e gasto de cada subagente |
+| **Configuração** | Medidor de saúde da configuração (anel animado), metas de consumo e alertas (os críticos pulsam): variável dos subagentes, `model:` de cada agente, par inválido, FORCE, leitura em Opus, cache baixo |
+| **Sessões** | Linha "agora" crescendo ao vivo com o que chega desde que o painel abriu, sessões que mais gastaram e checklist dos 12 hábitos de economia |
 
 **Metas:** a meta conta, por padrão, os tokens **sem cache lido** (entrada + gravado + saída), porque leitura de cache é barata e domina o volume. Dá para trocar para "só saída" ou "tudo". A projeção é `consumo até agora ÷ horas decorridas × 24` (dia) e `÷ dias decorridos × 7` (semana). São volumes de tokens, não dinheiro nem limite do plano (para isso, `/usage`).
 
 **Segurança do modo ao vivo:** o servidor escuta só em `127.0.0.1`, recusa pedidos com outro `Host` (proteção contra DNS rebinding), não libera CORS, aceita gravar só as metas (`~/.claude/claude-plus/orcamento.json`) e usa apenas a biblioteca padrão do Python. Para encerrar: `python ~/.claude/claude-plus/painel_vivo.py --parar`.
 
 Privacidade: o painel usa só números, nomes de modelo, data e hora e tipos de subagente. O texto das conversas e os nomes de projeto não entram.
+
+**Vida em todas as abas:** cada resposta (real no modo ao vivo, da reprodução no artefato) passa por todas as abas: os números deslizam até o valor novo, "+X" sobe nos cartões de hoje, da semana e das metas, a linha do papel e do modelo que recebeu tokens acende, a hora atual pulsa no mapa de calor e a barra de hoje brilha. As listras das barras e o feixe na borda dos módulos correm mais rápido quando há atividade e desaceleram quando o Claude Code fica ocioso.
 
 Movimento: o painel respeita a opção do sistema de reduzir animações. Se ela estiver ligada (no Windows, "Mostrar animações" desligado), clique em **ativar movimento** no topo; a escolha fica salva no navegador.
 

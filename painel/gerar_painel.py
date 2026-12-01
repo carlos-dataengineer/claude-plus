@@ -25,7 +25,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSAO = "1.3.1"
+VERSAO = "1.4.0"
 AQUI = Path(__file__).resolve().parent
 CAMPOS = ("entrada", "saida", "cache_lido", "cache_gravado")
 
