@@ -170,7 +170,7 @@ function Install-ClaudePlus {
         Write-Warning "$pdir ja existe e nao e do Claude+. Pulei o painel."
       } else {
         New-Item -ItemType Directory -Path $pdir -Force | Out-Null
-        Copy-Item -Path (Join-Path $root 'painel/gerar_painel.py'), (Join-Path $root 'painel/painel_vivo.py'), (Join-Path $root 'painel/painel.html') -Destination $pdir -Force
+        Copy-Item -Path (Join-Path $root 'painel/gerar_painel.py'), (Join-Path $root 'painel/painel_vivo.py'), (Join-Path $root 'painel/painel_modelo.html') -Destination $pdir -Force
         [IO.File]::WriteAllText((Join-Path $pdir '.claude-plus'), "claude-plus`n", $Utf8)
         $py = $null
         foreach ($c in @('py -3', 'python', 'python3')) {

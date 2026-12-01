@@ -25,7 +25,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSAO = "1.3.0"
+VERSAO = "1.3.1"
 AQUI = Path(__file__).resolve().parent
 CAMPOS = ("entrada", "saida", "cache_lido", "cache_gravado")
 
@@ -317,7 +317,7 @@ def ler_orcamento(claude: Path) -> dict:
 
 
 def montar(dados: dict, artefato: bool) -> str:
-    modelo = (AQUI / "painel.html").read_text(encoding="utf-8")
+    modelo = (AQUI / "painel_modelo.html").read_text(encoding="utf-8")
     js = json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     pagina = modelo.replace("/*__DADOS__*/null", js)
     if artefato:

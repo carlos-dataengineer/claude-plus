@@ -80,5 +80,23 @@ def main() -> None:
     print("Tudo certo: painel gerado e conferido com dados fictícios.")
 
 
+def regressao_pasta_instalada() -> None:
+    """Na pasta instalada, gerar duas vezes não pode sobrescrever o modelo (bug da 1.3.0)."""
+    import shutil
+    with tempfile.TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        pasta = home / ".claude" / "claude-plus"
+        pasta.mkdir(parents=True)
+        for nome in ("gerar_painel.py", "painel_modelo.html"):
+            shutil.copy(ROOT / "painel" / nome, pasta / nome)
+        env = dict(os.environ, CLAUDE_PLUS_HOME=str(home), PYTHONIOENCODING="utf-8")
+        subprocess.run([sys.executable, str(pasta / "gerar_painel.py")], check=True, env=env, capture_output=True)
+        subprocess.run([sys.executable, str(pasta / "gerar_painel.py"), "--dias", "7"], check=True, env=env, capture_output=True)
+        assert "/*__DADOS__*/null" in (pasta / "painel_modelo.html").read_text(encoding="utf-8"), "o modelo foi sobrescrito"
+        assert '"dias":7' in (pasta / "painel.html").read_text(encoding="utf-8"), "a segunda geração repetiu a foto antiga"
+    print("Tudo certo: gerar de novo na pasta instalada traz dados novos.")
+
+
 if __name__ == "__main__":
     main()
+    regressao_pasta_instalada()

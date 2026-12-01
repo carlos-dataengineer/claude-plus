@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/mai
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
 | `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
-| `--ref v1.3.0` | `CLAUDE_PLUS_REF=v1.3.0` | Instala uma versão específica |
+| `--ref v1.3.1` | `CLAUDE_PLUS_REF=v1.3.1` | Instala uma versão específica |
 
 Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
 
@@ -210,7 +210,7 @@ claude-plus/
 │   ├── explorador.md          #   Haiku · busca e leitura
 │   ├── executor-testes.md     #   Haiku · roda testes, relata só as falhas
 │   └── revisor.md             #   Sonnet · revisão de código
-├── painel/                    # gerar_painel.py + painel.html (o painel de tokens)
+├── painel/                    # gerar_painel.py, painel_vivo.py e painel_modelo.html
 ├── ativacao/sempre-ativo.md   # A regra padrão gravada no ~/.claude/CLAUDE.md
 ├── config/settings.json       # Sonnet + advisor Opus + subagentes em Haiku
 ├── docs/                      # Guia rápido, como funciona e FAQ

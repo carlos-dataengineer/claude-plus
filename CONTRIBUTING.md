@@ -10,7 +10,7 @@ As contribuições mais valiosas aqui são **correções com fonte oficial** (a 
    - regra sempre ativa: `ativacao/sempre-ativo.md` (curta, porque ocupa contexto em toda sessão);
    - subagentes: `agents/` (mantenha a linha `<!-- claude-plus -->`, que o instalador usa para reconhecer o arquivo);
    - settings: `config/settings.json`;
-   - painel: `painel/gerar_painel.py` (dados) e `painel/painel.html` (página);
+   - painel: `painel/gerar_painel.py` (dados) e `painel/painel_modelo.html` (página);
    - documentação: `docs/` e `Documentação de Uso/` (resumos com palavras próprias e link para a fonte, nunca cópia).
 3. Rode a validação e o teste do painel:
    ```bash

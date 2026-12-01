@@ -147,7 +147,7 @@ if [ "$NO_PAINEL" != "1" ]; then
     warn "$PDIR já existe e não é do Claude+. Pulei o painel."
   else
     mkdir -p "$PDIR"
-    cp "$ROOT/painel/gerar_painel.py" "$ROOT/painel/painel_vivo.py" "$ROOT/painel/painel.html" "$PDIR/"
+    cp "$ROOT/painel/gerar_painel.py" "$ROOT/painel/painel_vivo.py" "$ROOT/painel/painel_modelo.html" "$PDIR/"
     printf 'claude-plus\n' > "$PDIR/.claude-plus"
     if [ -n "$PY" ]; then
       CLAUDE_PLUS_HOME="$HOME_DIR" "$PY" "$PDIR/gerar_painel.py" || warn "Não consegui gerar o painel agora; rode /painel-plus depois."

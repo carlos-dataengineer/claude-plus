@@ -50,7 +50,7 @@ O que o instalador faz:
    ```
 
 4. Copie `skills/eficiencia-plus/` e `skills/painel-plus/` para `~/.claude/skills/`.
-5. Copie `painel/gerar_painel.py` e `painel/painel.html` para `~/.claude/claude-plus/`.
+5. Copie `painel/gerar_painel.py`, `painel/painel_vivo.py` e `painel/painel_modelo.html` para `~/.claude/claude-plus/`.
 
 No Windows, `~` é a sua pasta de usuário (por exemplo `C:\Users\seu-nome`).
 

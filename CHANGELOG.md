@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.1] - 2026-12-01
+
+### Corrigido
+- O modelo da página agora se chama `painel/painel_modelo.html`. Antes ele tinha o mesmo nome do painel gerado (`painel.html`) na pasta instalada, e a primeira geração o sobrescrevia: dali em diante o servidor ao vivo e novas gerações repetiam a foto da instalação. Teste de regressão incluído.
+
 ## [1.3.0] - 2026-12-01
 
 ### Adicionado
