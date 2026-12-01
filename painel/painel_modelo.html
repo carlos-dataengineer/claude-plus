@@ -508,6 +508,22 @@ const DADOS = /*__DADOS__*/null;
   const famPrincipal = dominante("principal", fam(C.model) || "sonnet");
   const famAdv = dominante("advisor", fam(C.advisorModel) || "opus");
   const famSub = dominante("subagente", fam(C.subagent_env) || "haiku");
+  // Hoje: respostas por papel e modelo (o painel ao vivo soma as novas e zera à meia-noite)
+  const HR0 = U.hoje_respostas || {};
+  let HR = { dia: HR0.dia || isoLocal(new Date()), principal: Object.assign({}, HR0.principal || {}), subagente: Object.assign({}, HR0.subagente || {}), advisor: Object.assign({}, HR0.advisor || {}) };
+  const ultimoModelo = {};
+  function contarHoje(papel, f) {
+    const k = isoLocal(new Date());
+    if (HR.dia !== k) HR = { dia: k, principal: {}, subagente: {}, advisor: {} };
+    if (!HR[papel]) return;
+    HR[papel][f] = (HR[papel][f] || 0) + 1; ultimoModelo[papel] = f;
+  }
+  function mixHoje(papel) {
+    const m = (HR.dia === isoLocal(new Date()) && HR[papel]) || {}, n = Object.values(m).reduce((a, b) => a + b, 0);
+    const ordem = ORDEM.filter(f => m[f] && f !== "outro").sort((a, b) => m[b] - m[a]);
+    return { n, dom: ordem[0] || null, texto: n ? ordem.map(f => `${FAM[f]} ${pct(m[f] / n)}`).join(" · ") : "sem respostas hoje" };
+  }
+  const corPapel = (papel, reserva) => (VIVO && ultimoModelo[papel]) || mixHoje(papel).dom || reserva;
   let mensagensVivo = U.mensagens || 0, chamadasAdv = A.chamadas || 0;
   const totais = () => ({ principal: tot(P.principal), sub: tot(P.subagente), adv: tot(P.advisor) });
   const taxaCache = () => { const b = pr.entrada + pr.cache_lido + pr.cache_gravado; return b ? pr.cache_lido / b : 0; };
@@ -549,7 +565,7 @@ const DADOS = /*__DADOS__*/null;
   // ---------------------------------------------------------------- KPIs da aba Ao vivo
   const kpiDefs = [
     { id: "k-tot", rot: "Tokens no período", v: () => { const t = totais(); return t.principal + t.sub + t.adv; }, f: fmt, nota: () => `${mensagensVivo.toLocaleString("pt-BR")} respostas do modelo` },
-    { id: "k-hoje", rot: "Hoje", v: () => metrica(diaHoje().tipos), f: fmt, nota: () => `${ROT_METRICA[orc.metrica]} · ${fmt(tot(diaHoje().tipos))} no total` },
+    { id: "k-hoje", rot: "Hoje", v: () => metrica(diaHoje().tipos), f: fmt, nota: () => { const mx = mixHoje("principal"); return `${ROT_METRICA[orc.metrica]} · ${fmt(tot(diaHoje().tipos))} no total` + (mx.n ? ` · executor ${mx.texto}` : ""); } },
     { id: "k-cache", rot: "Vindo do cache", v: taxaCache, f: pct, nota: () => "da entrada do executor", barra: taxaCache, cor: () => taxaCache() >= .8 ? "ok" : taxaCache() >= .6 ? "aviso" : "critico" },
     { id: "k-sub", rot: "Em subagentes", v: () => { const t = totais(), g = t.principal + t.sub + t.adv; return g ? t.sub / g : 0; }, f: pct, nota: () => `${fmt(totais().sub)} fora do contexto principal`, barra: () => { const t = totais(), g = t.principal + t.sub + t.adv; return g ? t.sub / g : 0; }, cor: () => "haiku" },
     { id: "k-adv", rot: "Chamadas ao advisor", v: () => chamadasAdv, f: n => Math.round(n).toLocaleString("pt-BR"), nota: () => `${fmt(totais().adv)} tokens lidos e escritos` },
@@ -730,7 +746,9 @@ const DADOS = /*__DADOS__*/null;
     if (!C.advisorModel) add("aviso", "Advisor desligado", "Ligue com <code>/advisor opus</code>.");
     const fp = fam(C.model) || "opus", fa = fam(C.advisorModel);
     if (fa && RANK[fa] < RANK[fp]) add("critico", "Par inválido", `Advisor ${FAM[fa]} abaixo do principal ${FAM[fp]}: não é anexado, sem erro.`);
-    if (C.model && fam(C.model) && fam(C.model) !== famPrincipal && tot(pr)) add("info", `O período rodou mais em ${FAM[famPrincipal]}`, `O principal está configurado como <code>${esc(C.model)}</code>; a troca vale a partir das sessões novas.`);
+    const mxH = mixHoje("principal"), fc = fam(C.model);
+    if (fc && mxH.n && mxH.dom && mxH.dom !== fc) add("aviso", `Hoje o executor rodou mais em ${FAM[mxH.dom]}`, `Respostas de hoje: ${mxH.texto}. O principal está configurado como <code>${esc(C.model)}</code>, mas uma sessão mantém o modelo com que começou e, no app, cada sessão usa o modelo escolhido no seletor dela. Confira o seletor das sessões abertas.`);
+    else if (fc && mxH.n && mxH.dom === fc) add("ok", `Hoje o executor já roda em ${FAM[fc]}`, `Respostas de hoje: ${mxH.texto}.`);
     if (taxaCache() && taxaCache() < .7) add("aviso", `Cache em ${pct(taxaCache())}`, "Escolha modelo e effort no início e prefira <code>/rewind</code> a <code>/compact</code> no meio da tarefa.");
     const pesados = subs.filter(s => s.modelos.opus && /explor|test|busca|leitura/i.test(s.tipo));
     if (pesados.length) add("aviso", "Leitura rodando em Opus", `${pesados.map(s => esc(s.tipo)).join(", ")} rodou em Opus. Leitura e testes rendem o mesmo em Haiku.`);
@@ -807,9 +825,9 @@ const DADOS = /*__DADOS__*/null;
   const nos = () => ({
     voce: { rot: "Você", sub: "pedidos", cor: "texto" },
     cache: { rot: "Cache", sub: pct(taxaCache()) + " da entrada", cor: "c-lido" },
-    exec: { rot: "Executor", sub: FAM[famPrincipal] + " · " + fmt(tot(pr)), cor: famPrincipal },
-    adv: { rot: "Advisor", sub: FAM[famAdv] + " · " + chamadasAdv + " chamadas", cor: famAdv },
-    sub: { rot: "Subagentes", sub: FAM[famSub] + " · " + fmt(tot(P.subagente)), cor: famSub },
+    exec: { rot: "Executor", sub: "hoje: " + mixHoje("principal").texto, sub2: "período: " + FAM[famPrincipal] + " · " + fmt(tot(pr)), cor: corPapel("principal", famPrincipal) },
+    adv: { rot: "Advisor", sub: "hoje: " + (mixHoje("advisor").n ? mixHoje("advisor").n + " chamadas · " + mixHoje("advisor").texto : "nenhuma chamada"), sub2: "período: " + chamadasAdv + " chamadas", cor: corPapel("advisor", famAdv) },
+    sub: { rot: "Subagentes", sub: "hoje: " + mixHoje("subagente").texto, sub2: "período: " + FAM[famSub] + " · " + fmt(tot(P.subagente)), cor: corPapel("subagente", famSub) },
   });
   const renderLegenda = () => { el("legenda-fluxo").innerHTML = ligacoes.map(l => `<span><i style="background:${COR[l.cor]}"></i>${l.rot}: <b class="dado">${fmt(l.v())}</b></span>`).join(""); };
   const sprites = {};
@@ -858,7 +876,7 @@ const DADOS = /*__DADOS__*/null;
       const ang = tempo / (2600 / Math.max(.6, fatorAtividade())) % (Math.PI * 2);
       if (ctx.createConicGradient) {
         const g = ctx.createConicGradient(ang, ex, ey);
-        g.addColorStop(0, COR[famPrincipal] + "00"); g.addColorStop(.86, COR[famPrincipal] + "00"); g.addColorStop(.995, COR[famPrincipal] + "24"); g.addColorStop(1, COR[famPrincipal] + "00");
+        const cr = COR[corPapel("principal", famPrincipal)]; g.addColorStop(0, cr + "00"); g.addColorStop(.86, cr + "00"); g.addColorStop(.995, cr + "24"); g.addColorStop(1, cr + "00");
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, Math.min(W, H) * .62, 0, Math.PI * 2); ctx.fill();
       }
       const onda = (tempo / 3200) % 1;
@@ -903,7 +921,8 @@ const DADOS = /*__DADOS__*/null;
       }
       ctx.fillStyle = COR.texto; ctx.textAlign = "center";
       ctx.font = `600 ${k === "exec" ? 15 : 13}px ${F_DISPLAY}`; ctx.fillText(n.rot, x, y + 4);
-      ctx.fillStyle = COR.mudo; ctx.font = `11px ${F_DADO}`; ctx.fillText(n.sub, x, y + r + (mover ? 24 : 18));
+      ctx.font = `11px ${F_DADO}`; ctx.fillStyle = n.sub && n.sub.startsWith("hoje") ? c : COR.mudo; ctx.fillText(n.sub, x, y + r + (mover ? 24 : 18));
+      if (n.sub2) { ctx.fillStyle = COR.mudo; ctx.font = `10px ${F_DADO}`; ctx.fillText(n.sub2, x, y + r + (mover ? 38 : 32)); }
       if (k === "exec") { ctx.fillStyle = c; ctx.fillText(`${fmt(ritmoAtual())} tok/s`, x, y - r - 22); }
     });
     numeros.forEach(nm => {
@@ -1011,6 +1030,7 @@ const DADOS = /*__DADOS__*/null;
       if (p.papel === "principal") { rajada("voce", "exec", p.entrada + p.cache_gravado, t); rajada("cache", "exec", p.cache_lido, t); setTimeout(() => rajada("exec", "voce", p.saida, t), 500); principal = principal || p; }
       else if (p.papel === "subagente") { rajada("exec", "sub", p.entrada + p.cache_lido + p.cache_gravado, t); setTimeout(() => rajada("sub", "exec", p.saida, t), 500); }
       else if (p.papel === "advisor") { chamadasAdv++; rajada("exec", "adv", p.entrada + p.cache_lido, t, true); setTimeout(() => rajada("adv", "exec", p.saida, t, true), 900); }
+      if (e.dia === isoLocal(new Date())) contarHoje(p.papel, fm);
       const sv = sessaoViva; sv.tokens += s;
       if (p.papel === "principal") { sv.lido += p.cache_lido; sv.base += p.entrada + p.cache_lido + p.cache_gravado; sv.modelo = p.familia; }
       else if (p.papel === "subagente") { sv.subTok += s; sv.sub++; }
@@ -1108,7 +1128,8 @@ const DADOS = /*__DADOS__*/null;
     cOndas.forEach(o => { const p = (t - o.t0) / 800; if (p > 1) return; const [x, y] = pos[o.no] || pos.exec; cxc.beginPath(); cxc.arc(x, y, o.r + p * 28, 0, Math.PI * 2); cxc.strokeStyle = o.c; cxc.globalAlpha = .6 * (1 - p); cxc.lineWidth = 2; cxc.stroke(); cxc.globalAlpha = 1; });
     CS.forEach((s, i) => { const [x, y] = pos["s" + i], r = 7 + 15 * Math.sqrt(s.tok / maxTok); noConst(x, y, r, COR[s.fam] || COR.outro, s.nome.length > 22 ? s.nome.slice(0, 21) + "…" : s.nome, `${FAM[s.fam] || s.fam} · ${fmt(s.tok)}`, t, false); });
     noConst(pos.adv[0], pos.adv[1], 20, COR[famAdv], "Advisor", `${FAM[famAdv]} · ${chamadasAdv} chamadas`, t, false);
-    noConst(cx, cy, 32, COR[famPrincipal], "Executor", `${FAM[famPrincipal]} · ${fmt(ritmoAtual())} tok/s`, t, true);
+    const fe = corPapel("principal", famPrincipal);
+    noConst(cx, cy, 32, COR[fe], "Executor", `hoje: ${mixHoje("principal").texto}`, t, true);
   }
   function passoConst(t, dt) {
     const fator = fatorAtividade(), maxTok = Math.max(1, ...CS.map(s => s.tok));

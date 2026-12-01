@@ -25,7 +25,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSAO = "1.4.0"
+VERSAO = "1.4.1"
 AQUI = Path(__file__).resolve().parent
 CAMPOS = ("entrada", "saida", "cache_lido", "cache_gravado")
 
@@ -124,6 +124,8 @@ def coletar(claude: Path, dias: int) -> dict:
     tipos_dia: dict = defaultdict(vazio)
     calor = [[0] * 24 for _ in range(7)]       # dia da semana (0 = segunda) x hora local, total
     calor_sc = [[0] * 24 for _ in range(7)]    # idem, sem cache lido
+    dia_hoje = dt.datetime.now().astimezone().strftime("%Y-%m-%d")
+    hoje_resp = {p: defaultdict(int) for p in ("principal", "subagente", "advisor")}   # respostas de hoje por papel e família
     cache_dia: dict = defaultdict(vazio)
     sub_tipos: dict = defaultdict(lambda: {"chamadas": 0, "tokens": 0, "modelos": defaultdict(int)})
     advisor = {"chamadas": 0, "entrada": 0, "saida": 0, "modelos": defaultdict(int)}
@@ -158,6 +160,8 @@ def coletar(claude: Path, dias: int) -> dict:
                     somar(por_papel[alvo_papel], it)
                     fm = familia(mod)
                     papel_modelo[alvo_papel][fm] += total(_u(it))
+                    if dia == dia_hoje:
+                        hoje_resp[alvo_papel][fm] += 1
                     somar(por_modelo[fm], it)
                     t = total(_u(it))
                     if dia:
@@ -240,6 +244,7 @@ def coletar(claude: Path, dias: int) -> dict:
         "mensagens": mensagens,
         "por_papel": por_papel,
         "papel_modelo": {p: {k: v for k, v in m.items() if v} for p, m in papel_modelo.items()},
+        "hoje_respostas": {"dia": dia_hoje, **{p: dict(m) for p, m in hoje_resp.items()}},
         "por_modelo": {k: dict(v) for k, v in por_modelo.items()},
         "por_dia": dias_lista,
         "calor": calor,

@@ -1,6 +1,6 @@
 {
   "name": "claude-plus",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Claude+: Sonnet executa, Opus aconselha, Haiku nos subagentes. Skill de uso eficiente do Claude (modelos, advisor, subagentes, cache e custo), painel de tokens, três subagentes prontos e a regra padrão ativa em toda sessão.",
   "author": {
     "name": "carlos-dataengineer",

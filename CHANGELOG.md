@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.1] - 2026-12-01
+
+### Alterado
+- Executor, subagentes e advisor mostram a mistura de modelos de **hoje** (por número de respostas), com o total do período em segundo plano; no modo ao vivo a cor do nó segue o modelo da última resposta e a contagem zera à meia-noite.
+- O cartão Hoje mostra a mistura do executor, e o alerta da Configuração compara a configuração com o que rodou hoje (e não mais com os 30 dias).
+
 ## [1.4.0] - 2026-12-01
 
 ### Adicionado
