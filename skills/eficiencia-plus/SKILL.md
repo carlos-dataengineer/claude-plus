@@ -3,7 +3,7 @@ name: eficiencia-plus
 description: "Claude+: no Chat e no Cowork, método Sonnet executa, Opus aconselha, Haiku nos subagentes; no Claude Code, Opus fixo com recomendação de modelo por dificuldade. Use ao escolher modelo, configurar advisor ou subagentes, controlar custo, contexto e cache."
 license: MIT
 metadata:
-  version: 2.0.0
+  version: 2.0.1
 ---
 
 # Claude+ — uso eficiente do Claude (base: documentação oficial da Anthropic)

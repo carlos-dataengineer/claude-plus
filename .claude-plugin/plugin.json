@@ -1,6 +1,6 @@
 {
   "name": "claude-plus",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Claude+: no Claude Code, Opus fixo com recomendação de modelo por dificuldade; no Chat e no Cowork, o método Sonnet executa, Opus aconselha, Haiku nos subagentes. Painel de tokens ao vivo e três subagentes.",
   "author": {
     "name": "carlos-dataengineer",

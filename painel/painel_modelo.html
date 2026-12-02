@@ -833,14 +833,14 @@ const DADOS = /*__DADOS__*/null;
   LIG_CODE.forEach(l => { l.curva = 0; }); LIG_CODE[LIG_CODE.length - 1].curva = -.34;   // ida em linha reta; respostas voltam num arco por cima
   // Mapa do método da documentação (Chat e Cowork): não há registros desses ambientes, então os pesos são ilustrativos
   const LIG_CHAT = [
-    L("voce", "sonnet", "c-entrada", "pedidos", () => 3),
-    L("sonnet", "opus", "opus", "pontos de decisão", () => 1),
-    L("opus", "sonnet", "opus", "conselho", () => .6),
-    L("sonnet", "haiku", "haiku", "leitura e buscas", () => 1.6),
-    L("haiku", "sonnet", "haiku", "resumo", () => .8),
-    L("sonnet", "voce", "c-saida", "respostas", () => 2),
+    L("voce", "exec", "c-entrada", "pedidos e contexto novo", () => 1),
+    L("cache", "exec", "c-lido", "lido do cache", () => 6),
+    L("exec", "adv", "opus", "conversa enviada ao conselheiro", () => .15),
+    L("adv", "exec", "opus", "conselho", () => .05),
+    L("exec", "sub", "haiku", "trabalho delegado", () => .5),
+    L("sub", "exec", "haiku", "resumo", () => .1),
+    L("exec", "voce", "c-saida", "respostas", () => .3),
   ];
-  LIG_CHAT[1].marca = "plano · trava · revisão"; LIG_CHAT[3].marca = "só no Cowork";
   let mapa = "code";
   try { if (localStorage.getItem("claude-plus-mapa") === "chat") mapa = "chat"; } catch (e) {}
   let ligacoes = mapa === "chat" ? LIG_CHAT : LIG_CODE;
@@ -852,9 +852,10 @@ const DADOS = /*__DADOS__*/null;
   const nos = () => {
     if (mapa === "chat") return {
       voce: { rot: "Você", sub: "pedidos", cor: "texto" },
-      sonnet: { rot: "Sonnet", sub: "executor · rotina", sub2: "modelo da conversa", cor: "sonnet" },
-      opus: { rot: "Opus", sub: "conselheiro", sub2: "você troca no seletor", cor: "opus" },
-      haiku: { rot: "Haiku", sub: "subagentes", sub2: "só no Cowork", cor: "haiku" },
+      cache: { rot: "Cache", sub: "contexto reaproveitado", cor: "c-lido" },
+      exec: { rot: "Executor", sub: "Sonnet · rotina", sub2: "modelo da conversa", cor: "sonnet" },
+      adv: { rot: "Advisor", sub: "Opus · conselheiro", sub2: "você troca no seletor", cor: "opus" },
+      sub: { rot: "Subagentes", sub: "Haiku · leitura e buscas", sub2: "só no Cowork", cor: "haiku" },
     };
     const ro = respHoje("opus"), rs = respHoje("sonnet"), rh = respHoje("haiku"), n = ro + rs + rh;
     const mix = n ? `hoje: Opus ${pct(ro / n)} · Sonnet ${pct(rs / n)} · Haiku ${pct(rh / n)}` : "hoje: sem respostas ainda";
@@ -892,8 +893,8 @@ const DADOS = /*__DADOS__*/null;
   const ultimoNumero = {};
   function posicoes() {
     if (mapa === "chat") {
-      if (W < 640) return { voce: [W * .5, H * .08], sonnet: [W * .5, H * .42], opus: [W * .2, H * .82], haiku: [W * .8, H * .82] };
-      return { voce: [W * .08, H * .5], sonnet: [W * .42, H * .5], opus: [W * .78, H * .2], haiku: [W * .78, H * .8] };
+      if (W < 640) return { voce: [W * .5, H * .1], cache: [W * .18, H * .45], exec: [W * .5, H * .45], adv: [W * .82, H * .45], sub: [W * .5, H * .86] };
+      return { voce: [W * .1, H * .5], cache: [W * .32, H * .17], exec: [W * .45, H * .5], adv: [W * .82, H * .22], sub: [W * .82, H * .78] };
     }
     if (W < 640) return { voce: [W * .5, H * .07], rot: [W * .5, H * .25], sonnet: [W * .17, H * .46], haiku: [W * .83, H * .46], exec: [W * .5, H * .64], cache: [W * .5, H * .9] };
     return { voce: [W * .06, H * .42], rot: [W * .23, H * .42], sonnet: [W * .43, H * .15], haiku: [W * .43, H * .8], exec: [W * .66, H * .42], cache: [W * .9, H * .42] };

@@ -3,7 +3,7 @@ name: painel-plus
 description: "Painel Claude+: abre o painel de tokens do Claude Code em abas (ao vivo, consumo diário e semanal com metas, monitor, distribuição, advisor e subagentes, configuração, sessões). Gera o artefato e liga o painel ao vivo local, que reage em tempo real. Use quando pedirem o painel do Claude+, painel de tokens, consumo do dia ou da semana, metas de tokens, para onde foram os tokens, gasto por modelo, cache ou advisor."
 license: MIT
 metadata:
-  version: 2.0.0
+  version: 2.0.1
 ---
 
 # Painel Claude+

@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.0.1] - 2026-12-02
+
+### Alterado
+- Mapa Chat e Cowork volta à estrutura original do fluxo (Você, Cache, Executor Sonnet, Advisor Opus, Subagentes Haiku), com pesos ilustrativos mais leves.
+
 ## [2.0.0] - 2026-12-02
 
 ### Mudança de comportamento

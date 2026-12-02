@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Claude+: Opus fixo com recomendação de modelo no Claude Code; método Sonnet/Opus/Haiku no Chat e no Cowork.",
-    "version": "2.0.0"
+    "version": "2.0.1"
   },
   "plugins": [
     {
       "name": "claude-plus",
       "source": "./",
       "description": "Skills eficiencia-plus e painel-plus (painel de tokens), subagentes explorador, executor-testes e revisor, e a regra padrão ativa em toda sessão.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "category": "productivity"
     }
   ]
