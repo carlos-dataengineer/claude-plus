@@ -16,6 +16,11 @@
 
 > The main documentation (README, guides, references) is written in Brazilian Portuguese. This page is a short English summary.
 
+## Where each rule applies (v2)
+
+- **Claude Code:** Opus is fixed. At the start of each new task a short message recommends a model by difficulty (simple → Haiku, medium → Sonnet, complex → Opus) and you choose; Sonnet or Haiku run as a subagent and report back to Opus. No advisor.
+- **Chat and Cowork:** Anthropic's documented method (Sonnet executes, Opus advises, Haiku in subagents), guided by the skill.
+
 ## The idea
 
 Using the strongest model for everything is expensive and slow. Using the cheapest one fails exactly on the decisions that matter. Anthropic documents a third path, the **advisor strategy**: don't pick a model, pick a role for each one.
@@ -42,9 +47,9 @@ irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/insta
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.sh | bash
 ```
 
-This installs the `eficiencia-plus` and `painel-plus` skills, three subagents, the default rule in `~/.claude/CLAUDE.md` and generates the token dashboard. Add `--settings` (bash) or `$env:CLAUDE_PLUS_SETTINGS='1'` (PowerShell) to also write `model`, `advisorModel` and `CLAUDE_CODE_SUBAGENT_MODEL` to `settings.json`, with a backup.
+This installs the `eficiencia-plus` and `painel-plus` skills, three subagents, the default rule in `~/.claude/CLAUDE.md` and generates the token dashboard. Add `--settings` (bash) or `$env:CLAUDE_PLUS_SETTINGS='1'` (PowerShell) to pin Opus (`"model": "opus"`) and remove the v1 keys, with a backup.
 
-Then, inside Claude Code: `/advisor opus`. Check with `/advisor`, `/tasks`, `/usage` and `/painel-plus` (opens the token dashboard as an artifact).
+Then open a new Claude Code session. Check with `/model`, `/usage` and `/painel-plus` (opens the token dashboard).
 
 ## Token dashboard
 

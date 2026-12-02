@@ -159,8 +159,8 @@ fi
 
 printf '\n  Pronto! Abra uma sessão nova do Claude Code.\n'
 if [ "$SETTINGS" != "1" ]; then
-  printf '  Para usar Sonnet como principal, Opus como advisor e Haiku nos subagentes,\n'
-  printf '  rode de novo com --settings ou digite /advisor opus numa sessão.\n'
+  printf '  Para fixar o Opus no Claude Code (regra do Claude+ v2),\n'
+  printf '  rode de novo com --settings ou digite /model opus numa sessão.\n'
 fi
 printf '  Painel de tokens: digite /painel-plus no Claude Code (abre o artefato e o modo ao vivo).\n'
 printf '  Painel ao vivo direto: python ~/.claude/claude-plus/painel_vivo.py  ->  http://127.0.0.1:47850\n'

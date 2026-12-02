@@ -1,9 +1,9 @@
 ---
 name: eficiencia-plus
-description: "Claude+: usa Claude com eficiência (Sonnet executa, Opus aconselha, Haiku nos subagentes), controla custo, contexto e cache. Use ao configurar modelos, advisor, subagentes ou reduzir gasto."
+description: "Claude+: no Chat e no Cowork, método Sonnet executa, Opus aconselha, Haiku nos subagentes; no Claude Code, Opus fixo com recomendação de modelo por dificuldade. Use ao escolher modelo, configurar advisor ou subagentes, controlar custo, contexto e cache."
 license: MIT
 metadata:
-  version: 1.4.1
+  version: 2.0.0
 ---
 
 # Claude+ — uso eficiente do Claude (base: documentação oficial da Anthropic)
@@ -19,17 +19,28 @@ Fontes (consultadas em 30/11/2026; versões e aliases mudam, então reconfira an
 
 Idioma: responda em português, linguagem simples, com exemplo prático concreto. Não invente: se algo não está nesta skill, confira a doc oficial.
 
-## 0. Regra padrão do Claude+ (aplique ao ser invocada e ofereça instalar como padrão)
+## 0. Onde cada regra vale (leia primeiro)
 
-Ao ser invocada, aplique esta regra ao trabalho em andamento na própria sessão:
-- Em tarefa com mais de poucos passos, consulte o advisor (se estiver disponível e ligado) antes de se comprometer com uma abordagem (depois da exploração inicial, antes de escrever) e antes de declarar concluído. Antes da consulta final, torne a entrega durável (salvar o arquivo, commitar).
-- Consulte também ao travar em erro recorrente e ao mudar de abordagem.
-- Em tarefa curta, onde a próxima ação é ditada pela saída da ferramenta, não consulte.
-- Dê peso sério ao conselho; se um passo falhar na prática ou a evidência real contradisser uma afirmação, adapte e avise o conflito; se dados e advisor divergirem, faça mais uma consulta perguntando qual restrição desempata.
-- Delegue a subagentes o que gera saída longa e não será reaproveitada (buscas, leitura de logs e páginas, suítes de testes) e repita as regras importantes na mensagem de delegação.
-- Não troque de modelo nem de effort no meio da tarefa; `/clear` entre tarefas não relacionadas; `/compact` em pausas naturais.
+Descubra o ambiente antes de aplicar qualquer coisa desta skill.
 
-Limite honesto: uma skill só atua quando é carregada. Para a regra valer em TODA sessão sem ninguém invocar a skill, ela precisa estar no `~/.claude/CLAUDE.md` (todos os projetos) ou no `CLAUDE.md` do repositório, com `advisorModel` ligado no settings. Se o usuário ainda não tiver isso, ofereça gerar o `CLAUDE.md` com o bloco acima, o `settings.json` (`model: sonnet`, `advisorModel: opus`, `CLAUDE_CODE_SUBAGENT_MODEL=haiku` sem FORCE) e os subagentes `explorador` (haiku), `executor-testes` (haiku) e `revisor` (sonnet). No Cowork, onde o advisor não é uma ferramenta disponível, aplique só as partes de delegação a subagentes e de higiene de contexto.
+### Claude Code: Opus fixo, sem os padrões desta skill
+- O modelo é o da sessão (Opus, fixado em `settings.json`). Não use advisor, não troque de modelo por conta própria e não fixe modelo em subagentes (eles herdam).
+- No início de cada tarefa nova, mande UMA mensagem curta recomendando o modelo pela dificuldade e dê a escolha ao usuário:
+  - Simples → Haiku (pergunta direta, busca, leitura, resumo, formatar, um comando).
+  - Média → Sonnet (ajuste delimitado, bug com causa clara, testes, documentação, SQL padrão, refatoração local).
+  - Complexa → Opus (arquitetura, prós e contras, bug sem causa clara, muitos arquivos, segurança, produção, migração, plano, revisão crítica).
+  - Ambiguidade, risco, ação difícil de desfazer e muitos passos sobem o nível.
+- Escolha Opus → segue na conversa. Sonnet ou Haiku em tarefa autocontida → execute num subagente com esse modelo, passando todo o contexto. Tarefa que depende da conversa → indique `/model <modelo>` (a troca recalcula o cache naquele turno).
+- Não pergunte em continuação da mesma tarefa, resposta curta, modelo já dito pelo usuário ou tarefa automática.
+- As seções 1 a 12 servem só de referência no Claude Code (por exemplo, para explicar custo e cache), não como regra.
+
+### Chat (claude.ai) e Cowork: método desta skill
+Estrutura fixa: Sonnet executa, Opus aconselha, Haiku nos subagentes. Aqui o advisor não existe e o Claude não troca de modelo sozinho, então o método é guiado:
+- Rotina em Sonnet. Se a conversa estiver em outro modelo, recomende trocar no seletor.
+- Momentos do Opus: antes de se comprometer com uma abordagem, ao travar em erro recorrente, ao mudar de abordagem e antes de concluir. Nesses pontos, diga em uma linha: "Este é um ponto para o Opus: troque o modelo no seletor (ou abra uma conversa em Opus com este resumo)" e entregue o resumo pronto para colar.
+- Leitura, buscas e testes longos: no Cowork, delegue a subagentes e peça só o resumo, no modelo mais leve que o ambiente permitir. No Chat, que não tem subagentes, peça ao usuário o trecho relevante em vez de material inteiro.
+- Higiene de contexto e o checklist de tokens (seção 9): nova conversa para assunto novo, resumos em pausas naturais, prompts específicos.
+- Dê peso sério ao conselho do Opus; se a evidência real contradisser, adapte e avise o conflito.
 
 ## 1. A ideia central em uma frase
 O modelo barato dirige o trabalho de ponta a ponta; o modelo forte só é chamado nos momentos que decidem o resultado (plano, trava, revisão final); tarefas de ler e buscar vão para modelo pequeno em subagentes, para não encher o contexto principal. Resultado documentado: qualidade perto do Opus com custo perto do Sonnet.
@@ -206,7 +217,7 @@ Monitoramento: `/usage` (sessão, uso por modelo, atribuição por skill, subage
 
 ## 11. Protocolo ao ser invocada
 
-Quando o usuário pedir ajuda para usar Claude com eficiência, configurar modelos, advisor, subagentes ou reduzir custo:
+Quando o usuário pedir ajuda para usar Claude com eficiência, configurar modelos, advisor, subagentes ou reduzir custo (no Claude Code, siga a seção 0; as receitas abaixo servem para Chat, Cowork e para quem pedir explicitamente):
 1. Descubra o cenário em uma pergunta objetiva se for necessário: onde roda (Claude Code, Cowork, API, Agent SDK, Bedrock/Foundry), plano (assinatura ou API), principal dor (custo, limite de uso, qualidade, lentidão).
 2. Cheque restrições antes de recomendar: advisor indisponível em Bedrock, Google Cloud Agent Platform e Foundry; pareamento de modelos; versão mínima do Claude Code; `availableModels` da organização; flag bloqueada por `DISABLE_TELEMETRY`.
 3. Entregue a receita mínima na ordem de maior retorno: (a) Sonnet como principal; (b) `/advisor opus` com o hábito dos momentos certos; (c) subagentes de leitura com `model: haiku`; (d) higiene de contexto (`/clear`, `/compact` em pausas, hooks, MCP enxuto, CLAUDE.md curto); (e) effort adequado.

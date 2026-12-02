@@ -1,8 +1,8 @@
 ---
 name: revisor
-description: Revisor de código. Revisa qualidade, segurança e manutenibilidade das mudanças recentes. Use proativamente logo depois de escrever ou modificar código.
+description: Revisor de código. Revisa qualidade, segurança e manutenibilidade das mudanças recentes.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: inherit
 ---
 <!-- claude-plus -->
 

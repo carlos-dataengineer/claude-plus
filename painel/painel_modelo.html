@@ -96,6 +96,9 @@ main { flex: 1; min-height: 0; position: relative; }
 .c12 { grid-column: span 12; } .c8 { grid-column: span 8; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; } .c5 { grid-column: span 5; } .c4 { grid-column: span 4; }
 @media (max-width: 960px) { .c8, .c7, .c6, .c5, .c4 { grid-column: span 12; } }
 
+.seletor-mapa { display: inline-flex; border: 1px solid var(--linha); border-radius: 999px; padding: 3px; gap: 3px; background: var(--painel-2); }
+.seletor-mapa button { border: 0; background: transparent; color: var(--mudo); font-family: var(--f-display); font-weight: 600; font-size: 13px; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.seletor-mapa button[aria-pressed="true"] { background: var(--sonnet); color: #04201c; }
 .fluxo { position: relative; border-radius: 12px; background: linear-gradient(180deg, rgba(22,31,55,.65), rgba(10,15,29,.4)); border: 1px solid var(--linha); overflow: hidden; min-height: 300px; }
 .fluxo canvas, .osc canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--mudo); }
@@ -274,7 +277,7 @@ body { --vel: 1; }
     <div class="conteudo">
       <div class="kpis" id="kpis"></div>
       <section class="modulo preenche" aria-labelledby="t-fluxo">
-        <header><h2 id="t-fluxo">Fluxo de tokens</h2><p id="sub-fluxo"></p></header>
+        <header><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 id="t-fluxo">Fluxo de tokens</h2><div class="seletor-mapa" role="group" aria-label="Mapa"><button type="button" data-mapa="code" aria-pressed="true">Claude Code</button><button type="button" data-mapa="chat" aria-pressed="false">Chat e Cowork</button></div></div><p id="sub-fluxo"></p></header>
         <div class="fluxo"><canvas id="canvas-fluxo" role="img" aria-label="Diagrama animado do fluxo de tokens entre você, o executor, o advisor, os subagentes e o cache"></canvas></div>
         <div class="legenda" id="legenda-fluxo"></div>
       </section>
@@ -377,7 +380,7 @@ body { --vel: 1; }
           <p class="nota-sim">Para encurtar o conselho: <code>(Advisor: please keep your guidance under 80 words.)</code></p>
         </section>
         <section class="modulo c7" aria-labelledby="t-sub">
-          <header><h2 id="t-sub">Subagentes</h2><p>Quem foi chamado, em que modelo rodou e quanto gastou. Leitura e testes deveriam rodar em Haiku.</p></header>
+          <header><h2 id="t-sub">Subagentes</h2><p>Quem foi chamado, em que modelo rodou e quanto gastou. No Claude Code, a regra do Claude+ é herdar o modelo da sessão (Opus), salvo quando você escolhe outro na recomendação.</p></header>
           <div class="tabela" id="tabela-sub"></div>
         </section>
       </div>
@@ -741,20 +744,22 @@ const DADOS = /*__DADOS__*/null;
   function renderConfig() {
     const alertas = [], add = (nivel, titulo, texto) => alertas.push({ nivel, titulo, texto });
     const semModelo = (C.agentes || []).filter(a => !a.modelo && !a.claude_plus).map(a => a.nome);
-    if (C.subagent_env && semModelo.length) add("critico", `${semModelo.length} subagente(s) vão rodar em ${esc(C.subagent_env)}`, `<code>CLAUDE_CODE_SUBAGENT_MODEL=${esc(C.subagent_env)}</code> vale para quem não declara <code>model:</code>: ${semModelo.slice(0, 6).map(esc).join(", ")}${semModelo.length > 6 ? "…" : ""}. Declare <code>model:</code> neles ou retire a variável.`);
+    if (C.subagent_env) add("critico", `Variável de subagentes ligada: ${esc(C.subagent_env)}`, `<code>CLAUDE_CODE_SUBAGENT_MODEL</code> tira os subagentes do modelo da sessão${semModelo.length ? " (" + semModelo.length + " sem <code>model:</code> próprio)" : ""}. Pela regra do Claude+ no Claude Code, retire a variável (o instalador com <code>--settings</code> faz isso).`);
+    const fixos = (C.agentes || []).filter(a => a.modelo && a.modelo !== "inherit" && fam(a.modelo) !== "opus");
+    if (fixos.length) add("info", `${fixos.length} subagente(s) com modelo próprio`, `${fixos.slice(0, 6).map(a => esc(a.nome) + " (" + esc(a.modelo) + ")").join(", ")}. Foram configurados assim por você ou por outro projeto; o Claude+ não mexe neles.`);
     if (C.force) add("critico", "FORCE ligado", "<code>CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1</code> ignora o <code>model</code> de todos os subagentes.");
-    if (!C.advisorModel) add("aviso", "Advisor desligado", "Ligue com <code>/advisor opus</code>.");
+    if (C.advisorModel) add("aviso", `Advisor ligado (${esc(C.advisorModel)})`, "No Claude Code a regra do Claude+ é trabalhar só no modelo da sessão. Desligue com <code>/advisor off</code> ou rode o instalador com <code>--settings</code>.");
+    if (fam(C.model) !== "opus") add("aviso", `Principal ${C.model ? "em " + esc(C.model) : "no padrão da conta"}`, "A regra do Claude+ no Claude Code é Opus fixo: <code>\"model\": \"opus\"</code> no settings (o instalador com <code>--settings</code> grava).");
     const fp = fam(C.model) || "opus", fa = fam(C.advisorModel);
     if (fa && RANK[fa] < RANK[fp]) add("critico", "Par inválido", `Advisor ${FAM[fa]} abaixo do principal ${FAM[fp]}: não é anexado, sem erro.`);
     const mxH = mixHoje("principal"), fc = fam(C.model);
-    if (fc && mxH.n && mxH.dom && mxH.dom !== fc) add("aviso", `Hoje o executor rodou mais em ${FAM[mxH.dom]}`, `Respostas de hoje: ${mxH.texto}. O principal está configurado como <code>${esc(C.model)}</code>, mas uma sessão mantém o modelo com que começou e, no app, cada sessão usa o modelo escolhido no seletor dela. Confira o seletor das sessões abertas.`);
+    if (fc && mxH.n && mxH.dom && mxH.dom !== fc) add("info", `Hoje o executor rodou mais em ${FAM[mxH.dom]}`, `Respostas de hoje: ${mxH.texto}. Se não foi escolha sua na recomendação de modelo, confira o seletor das sessões abertas: cada sessão mantém o modelo com que começou.`);
     else if (fc && mxH.n && mxH.dom === fc) add("ok", `Hoje o executor já roda em ${FAM[fc]}`, `Respostas de hoje: ${mxH.texto}.`);
     if (taxaCache() && taxaCache() < .7) add("aviso", `Cache em ${pct(taxaCache())}`, "Escolha modelo e effort no início e prefira <code>/rewind</code> a <code>/compact</code> no meio da tarefa.");
-    const pesados = subs.filter(s => s.modelos.opus && /explor|test|busca|leitura/i.test(s.tipo));
-    if (pesados.length) add("aviso", "Leitura rodando em Opus", `${pesados.map(s => esc(s.tipo)).join(", ")} rodou em Opus. Leitura e testes rendem o mesmo em Haiku.`);
+
     if (!C.bloco_claude_md) add("aviso", "Regra padrão fora do CLAUDE.md", "Rode o instalador de novo.");
     if (!orc.diario && !orc.semanal) add("info", "Sem metas de consumo", "Defina uma meta diária ou semanal acima para acompanhar o gasto com alertas.");
-    if (!alertas.some(a => a.nivel === "critico" || a.nivel === "aviso")) add("ok", "Configuração em ordem", "Principal, advisor e subagentes estão como o Claude+ recomenda.");
+    if (!alertas.some(a => a.nivel === "critico" || a.nivel === "aviso")) add("ok", "Configuração em ordem", "Opus fixo, sem advisor e subagentes herdando o modelo da sessão.");
     const ordem = { critico: 0, aviso: 1, info: 2, ok: 3 };
     alertas.sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
     el("alertas").innerHTML = alertas.map(a => `<div class="alerta ${a.nivel}"><div><b>${a.titulo}</b><p>${a.texto}</p></div></div>`).join("");
@@ -797,7 +802,7 @@ const DADOS = /*__DADOS__*/null;
   });
 
   // ---------------------------------------------------------------- Checklist
-  const itens = ["/clear entre tarefas não relacionadas", "/compact em pausas naturais, com instruções de foco", "Sonnet como principal; Opus só no advisor", "model: haiku nos subagentes de leitura e testes", "/context e /mcp para desligar o MCP que não usa", "CLIs (gh, aws) em vez de MCP quando der", "Hook que filtra a saída de testes e logs", "CLAUDE.md com menos de 200 linhas", "Effort baixo em tarefa simples", "Delegar operações verbosas a subagentes", "Prompts específicos, com arquivo e função", "Modo plano antes de tarefa complexa"];
+  const itens = ["/clear entre tarefas não relacionadas", "/compact em pausas naturais, com instruções de foco", "Aceitar a recomendação de modelo quando a tarefa for simples", "Tarefa autocontida em Sonnet ou Haiku via subagente", "/context e /mcp para desligar o MCP que não usa", "CLIs (gh, aws) em vez de MCP quando der", "Hook que filtra a saída de testes e logs", "CLAUDE.md com menos de 200 linhas", "Effort baixo em tarefa simples", "Delegar operações verbosas a subagentes", "Prompts específicos, com arquivo e função", "Modo plano antes de tarefa complexa"];
   let marcados = {};
   try { marcados = JSON.parse(localStorage.getItem("claude-plus-checklist") || "{}"); } catch (e) { marcados = {}; }
   const progresso = () => { el("progresso-check").textContent = `${itens.filter((_, i) => marcados[i]).length} de ${itens.length} hábitos marcados (salvo só neste navegador)`; };
@@ -811,25 +816,58 @@ const DADOS = /*__DADOS__*/null;
   // ================================================================ Fluxo vivo
   const cv = el("canvas-fluxo"), ctx = cv.getContext("2d");
   const L = (de, para, cor, rot, v) => ({ de, para, cor, rot, v });
-  const ligacoes = [
-    L("voce", "exec", "c-entrada", "pedidos e contexto novo", () => pr.entrada + pr.cache_gravado),
+  // Modelo de agentes do Claude Code (v2): você → recomendação por dificuldade → Opus fixo;
+  // tarefas que você manda para Sonnet ou Haiku rodam em subagente e devolvem o resultado ao Opus.
+  const semCache = f => { const m = PM[f] || {}; return (m.entrada || 0) + (m.cache_gravado || 0) + (m.saida || 0); };
+  const LIG_CODE = [
+    L("voce", "rot", "c-entrada", "pedidos", () => pr.entrada + pr.cache_gravado + P.subagente.entrada + P.subagente.cache_gravado),
+    L("rot", "exec", "opus", "complexa → Opus", () => semCache("opus")),
+    L("rot", "sonnet", "sonnet", "média → Sonnet", () => semCache("sonnet")),
+    L("rot", "haiku", "haiku", "simples → Haiku", () => semCache("haiku")),
     L("cache", "exec", "c-lido", "lido do cache", () => pr.cache_lido),
-    L("exec", "adv", famAdv, "conversa enviada ao advisor", () => P.advisor.entrada + P.advisor.cache_lido),
-    L("adv", "exec", famAdv, "conselho", () => P.advisor.saida),
-    L("exec", "sub", famSub, "trabalho delegado", () => tot(P.subagente) - P.subagente.saida),
-    L("sub", "exec", famSub, "resumo", () => P.subagente.saida),
+    L("sonnet", "exec", "sonnet", "resultado do Sonnet", () => (PM.sonnet || {}).saida || 0),
+    L("haiku", "exec", "haiku", "resultado do Haiku", () => (PM.haiku || {}).saida || 0),
     L("exec", "voce", "c-saida", "respostas", () => pr.saida),
   ];
-  const IDX = {}; ligacoes.forEach((l, i) => { IDX[l.de + ">" + l.para] = i; });
-  const NOME_NO = { voce: "Você", cache: "Cache", exec: "Executor", adv: "Advisor", sub: "Subagentes" };
-  const nos = () => ({
-    voce: { rot: "Você", sub: "pedidos", cor: "texto" },
-    cache: { rot: "Cache", sub: pct(taxaCache()) + " da entrada", cor: "c-lido" },
-    exec: { rot: "Executor", sub: "hoje: " + mixHoje("principal").texto, sub2: "período: " + FAM[famPrincipal] + " · " + fmt(tot(pr)), cor: corPapel("principal", famPrincipal) },
-    adv: { rot: "Advisor", sub: "hoje: " + (mixHoje("advisor").n ? mixHoje("advisor").n + " chamadas · " + mixHoje("advisor").texto : "nenhuma chamada"), sub2: "período: " + chamadasAdv + " chamadas", cor: corPapel("advisor", famAdv) },
-    sub: { rot: "Subagentes", sub: "hoje: " + mixHoje("subagente").texto, sub2: "período: " + FAM[famSub] + " · " + fmt(tot(P.subagente)), cor: corPapel("subagente", famSub) },
-  });
-  const renderLegenda = () => { el("legenda-fluxo").innerHTML = ligacoes.map(l => `<span><i style="background:${COR[l.cor]}"></i>${l.rot}: <b class="dado">${fmt(l.v())}</b></span>`).join(""); };
+  LIG_CODE[1].marca = "complexa"; LIG_CODE[2].marca = "média"; LIG_CODE[3].marca = "simples";
+  LIG_CODE.forEach(l => { l.curva = 0; }); LIG_CODE[LIG_CODE.length - 1].curva = -.34;   // ida em linha reta; respostas voltam num arco por cima
+  // Mapa do método da documentação (Chat e Cowork): não há registros desses ambientes, então os pesos são ilustrativos
+  const LIG_CHAT = [
+    L("voce", "sonnet", "c-entrada", "pedidos", () => 3),
+    L("sonnet", "opus", "opus", "pontos de decisão", () => 1),
+    L("opus", "sonnet", "opus", "conselho", () => .6),
+    L("sonnet", "haiku", "haiku", "leitura e buscas", () => 1.6),
+    L("haiku", "sonnet", "haiku", "resumo", () => .8),
+    L("sonnet", "voce", "c-saida", "respostas", () => 2),
+  ];
+  LIG_CHAT[1].marca = "plano · trava · revisão"; LIG_CHAT[3].marca = "só no Cowork";
+  let mapa = "code";
+  try { if (localStorage.getItem("claude-plus-mapa") === "chat") mapa = "chat"; } catch (e) {}
+  let ligacoes = mapa === "chat" ? LIG_CHAT : LIG_CODE;
+  let IDX = {};
+  const indexar = () => { IDX = {}; if (mapa === "code") ligacoes.forEach((l, i) => { IDX[l.de + ">" + l.para] = i; }); };
+  indexar();
+  const NOME_NO = { voce: "Você", cache: "Cache", rot: "Recomendação", exec: "Opus", sonnet: "Sonnet", haiku: "Haiku" };
+  const respHoje = f => { const ok = HR.dia === isoLocal(new Date()); return ok ? ((HR.principal || {})[f] || 0) + ((HR.subagente || {})[f] || 0) : 0; };
+  const nos = () => {
+    if (mapa === "chat") return {
+      voce: { rot: "Você", sub: "pedidos", cor: "texto" },
+      sonnet: { rot: "Sonnet", sub: "executor · rotina", sub2: "modelo da conversa", cor: "sonnet" },
+      opus: { rot: "Opus", sub: "conselheiro", sub2: "você troca no seletor", cor: "opus" },
+      haiku: { rot: "Haiku", sub: "subagentes", sub2: "só no Cowork", cor: "haiku" },
+    };
+    const ro = respHoje("opus"), rs = respHoje("sonnet"), rh = respHoje("haiku"), n = ro + rs + rh;
+    const mix = n ? `hoje: Opus ${pct(ro / n)} · Sonnet ${pct(rs / n)} · Haiku ${pct(rh / n)}` : "hoje: sem respostas ainda";
+    return {
+      voce: { rot: "Você", sub: "pedidos", cor: "texto" },
+      rot: { rot: "Recomendação", sub: "por dificuldade", sub2: mix, cor: "c-gravado", forma: "losango" },
+      cache: { rot: "Cache", sub: pct(taxaCache()) + " da entrada", cor: "c-lido" },
+      exec: { rot: "Opus", sub: `executor fixo · hoje ${ro} resp.`, sub2: "período: " + fmt(tot(PM.opus)), cor: "opus" },
+      sonnet: { rot: "Sonnet", sub: `subagente · hoje ${rs} resp.`, sub2: "período: " + fmt(tot(PM.sonnet)), cor: "sonnet" },
+      haiku: { rot: "Haiku", sub: `subagente · hoje ${rh} resp.`, sub2: "período: " + fmt(tot(PM.haiku)), cor: "haiku" },
+    };
+  };
+  const renderLegenda = () => { el("legenda-fluxo").innerHTML = ligacoes.map(l => `<span><i style="background:${COR[l.cor]}"></i>${l.rot}${mapa === "code" ? `: <b class="dado">${fmt(l.v())}</b>` : ""}</span>`).join("") + (mapa === "chat" ? `<span class="mudo">Mapa do método. O painel lê só os registros do Claude Code, então aqui a espessura é ilustrativa.</span>` : ""); };
   const sprites = {};
   function sprite(c) {
     if (sprites[c]) return sprites[c];
@@ -853,8 +891,12 @@ const DADOS = /*__DADOS__*/null;
   let W = 0, H = 0, particulas = [], ondas = [], numeros = [];
   const ultimoNumero = {};
   function posicoes() {
-    if (W < 640) return { voce: [W * .5, H * .1], cache: [W * .18, H * .45], exec: [W * .5, H * .45], adv: [W * .82, H * .45], sub: [W * .5, H * .86] };
-    return { voce: [W * .1, H * .5], cache: [W * .32, H * .17], exec: [W * .45, H * .5], adv: [W * .82, H * .22], sub: [W * .82, H * .78] };
+    if (mapa === "chat") {
+      if (W < 640) return { voce: [W * .5, H * .08], sonnet: [W * .5, H * .42], opus: [W * .2, H * .82], haiku: [W * .8, H * .82] };
+      return { voce: [W * .08, H * .5], sonnet: [W * .42, H * .5], opus: [W * .78, H * .2], haiku: [W * .78, H * .8] };
+    }
+    if (W < 640) return { voce: [W * .5, H * .07], rot: [W * .5, H * .25], sonnet: [W * .17, H * .46], haiku: [W * .83, H * .46], exec: [W * .5, H * .64], cache: [W * .5, H * .9] };
+    return { voce: [W * .06, H * .42], rot: [W * .23, H * .42], sonnet: [W * .43, H * .15], haiku: [W * .43, H * .8], exec: [W * .66, H * .42], cache: [W * .9, H * .42] };
   }
   function tamanho() {
     const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -863,13 +905,13 @@ const DADOS = /*__DADOS__*/null;
   }
   function curva(a, b, desvio) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1; return [a, [mx - dy / len * desvio, my + dx / len * desvio], b]; }
   const ponto = (c, t) => { const u = 1 - t; return [u * u * c[0][0] + 2 * u * t * c[1][0] + t * t * c[2][0], u * u * c[0][1] + 2 * u * t * c[1][1] + t * t * c[2][1]]; };
-  const raio = k => k === "exec" ? 40 : 30;
+  const raio = k => k === "exec" ? 40 : k === "rot" ? 34 : 30;
   function ritmoAtual() { if (!VIVO) return (totDias[idxDia] || 0) / 86400; empurrarBaldes(); return baldes.slice(-10).reduce((a, b) => a + b, 0) / 10; }
 
   function desenhar(tempo) {
     if (!W) return;
     ctx.clearRect(0, 0, W, H);
-    const pos = posicoes(), [ex, ey] = pos.exec, ns = nos(), vals = ligacoes.map(l => l.v()), maxLig = Math.max(1, ...vals);
+    const pos = posicoes(), [ex, ey] = pos.exec || pos.sonnet, ns = nos(), vals = ligacoes.map(l => l.v()), maxLig = Math.max(1, ...vals);
     ctx.fillStyle = COR.linha;
     for (let x = 14; x < W; x += 28) for (let y = 14; y < H; y += 28) ctx.fillRect(x, y, 1.2, 1.2);
     if (mover) {
@@ -883,7 +925,7 @@ const DADOS = /*__DADOS__*/null;
       ctx.beginPath(); ctx.arc(ex, ey, 44 + onda * Math.max(W, H) * .55, 0, Math.PI * 2);
       ctx.strokeStyle = COR[famPrincipal]; ctx.globalAlpha = .14 * (1 - onda); ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
     }
-    const curvas = ligacoes.map(l => curva(pos[l.de], pos[l.para], (l.de < l.para ? 1 : -1) * Math.min(W, H) * .08));
+    const curvas = ligacoes.map(l => curva(pos[l.de], pos[l.para], (l.curva != null ? l.curva : (l.de < l.para ? 1 : -1) * .08) * Math.min(W, H)));
     ligacoes.forEach((l, i) => {
       const c = curvas[i], w = 1 + 9 * Math.sqrt(vals[i] / maxLig);
       ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.quadraticCurveTo(c[1][0], c[1][1], c[2][0], c[2][1]);
@@ -893,6 +935,13 @@ const DADOS = /*__DADOS__*/null;
         ctx.globalAlpha = .5; ctx.lineWidth = Math.max(1.2, w * .35); ctx.stroke(); ctx.setLineDash([]);
       }
       ctx.globalAlpha = 1;
+      if (l.marca) {
+        const [mx, my] = ponto(c, .42);
+        ctx.font = `600 11px ${F_DADO}`; const tw = ctx.measureText(l.marca).width + 12;
+        ctx.fillStyle = COR["painel-2"]; ctx.globalAlpha = .92; ctx.fillRect(mx - tw / 2, my - 9, tw, 18); ctx.globalAlpha = 1;
+        ctx.strokeStyle = COR[l.cor]; ctx.lineWidth = 1; ctx.strokeRect(mx - tw / 2, my - 9, tw, 18);
+        ctx.fillStyle = COR[l.cor]; ctx.textAlign = "center"; ctx.fillText(l.marca, mx, my + 4);
+      }
     });
     ctx.globalCompositeOperation = "lighter";
     particulas.forEach(p => {
@@ -908,8 +957,9 @@ const DADOS = /*__DADOS__*/null;
     Object.entries(pos).forEach(([k, [x, y]]) => {
       const n = ns[k], r = raio(k), c = COR[n.cor];
       const pulso = mover ? Math.sin(tempo / 520 + x * .01) * 2.5 : 0;
-      ctx.beginPath(); ctx.arc(x, y, r + 7 + pulso, 0, Math.PI * 2); ctx.fillStyle = c; ctx.globalAlpha = .13; ctx.fill(); ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = COR["painel-2"]; ctx.fill();
+      const forma = (rr) => { ctx.beginPath(); if (n.forma === "losango") { ctx.moveTo(x, y - rr * 1.15); ctx.lineTo(x + rr * 1.15, y); ctx.lineTo(x, y + rr * 1.15); ctx.lineTo(x - rr * 1.15, y); ctx.closePath(); } else ctx.arc(x, y, rr, 0, Math.PI * 2); };
+      forma(r + 7 + pulso); ctx.fillStyle = c; ctx.globalAlpha = .13; ctx.fill(); ctx.globalAlpha = 1;
+      forma(r); ctx.fillStyle = COR["painel-2"]; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.stroke();
       if (mover) {
         const a = tempo / ((k === "exec" ? 900 : 1500) / Math.max(.5, fatorAtividade()));
@@ -920,10 +970,10 @@ const DADOS = /*__DADOS__*/null;
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = COR.texto; ctx.textAlign = "center";
-      ctx.font = `600 ${k === "exec" ? 15 : 13}px ${F_DISPLAY}`; ctx.fillText(n.rot, x, y + 4);
-      ctx.font = `11px ${F_DADO}`; ctx.fillStyle = n.sub && n.sub.startsWith("hoje") ? c : COR.mudo; ctx.fillText(n.sub, x, y + r + (mover ? 24 : 18));
-      if (n.sub2) { ctx.fillStyle = COR.mudo; ctx.font = `10px ${F_DADO}`; ctx.fillText(n.sub2, x, y + r + (mover ? 38 : 32)); }
-      if (k === "exec") { ctx.fillStyle = c; ctx.fillText(`${fmt(ritmoAtual())} tok/s`, x, y - r - 22); }
+      ctx.font = `600 ${k === "exec" ? 15 : k === "rot" ? 11.5 : 13}px ${F_DISPLAY}`; ctx.fillText(n.rot, x, y + 4);
+      ctx.font = `11px ${F_DADO}`; ctx.fillStyle = k === "voce" || k === "cache" ? COR.mudo : c; ctx.fillText(n.sub, x, y + r + (mover ? 24 : 18) + (n.forma ? 6 : 0));
+      if (n.sub2) { ctx.fillStyle = COR.mudo; ctx.font = `10px ${F_DADO}`; ctx.fillText(n.sub2, x, y + r + (mover ? 38 : 32) + (n.forma ? 6 : 0)); }
+      if (k === "exec") { ctx.fillStyle = c; ctx.font = `11px ${F_DADO}`; ctx.fillText(`${fmt(ritmoAtual())} tok/s`, x, y - r - 22); }
     });
     numeros.forEach(nm => {
       const p = (tempo - nm.t0) / 1500; if (p > 1) return;
@@ -935,7 +985,7 @@ const DADOS = /*__DADOS__*/null;
     // no máximo um número por nó a cada 700 ms, em faixas alternadas para não sobrepor
     if (ultimoNumero[no] && t - ultimoNumero[no] < 700) return;
     ultimoNumero[no] = t;
-    const [x, y] = posicoes()[no], lado = (numeros.filter(n => n.no === no).length % 2 ? 1 : -1);
+    const pp = posicoes()[no]; if (!pp) return; const [x, y] = pp, lado = (numeros.filter(n => n.no === no).length % 2 ? 1 : -1);
     numeros.push({ no, x: x + lado * (raio(no) + 26), y: y - 6, c, t0: t, txt });
   }
 
@@ -994,6 +1044,7 @@ const DADOS = /*__DADOS__*/null;
     eventos.forEach(e => { e.novo = false; });
   }
   function eventoSimulado() {
+    if (mapa !== "code") return;
     const vals = ligacoes.map(l => Math.sqrt(l.v())), s = vals.reduce((a, b) => a + b, 0); if (!s) return;
     let r = Math.random() * s, i = 0; while (r > vals[i]) { r -= vals[i]; i++; }
     const l = ligacoes[i], soma = ligacoes.reduce((a, x) => a + x.v(), 0) || 1, dia = totDias[idxDia] || mediaRitmo * 86400;
@@ -1001,8 +1052,9 @@ const DADOS = /*__DADOS__*/null;
     eventos.unshift({ t: Date.now(), cor: l.cor, rota: `${NOME_NO[l.de]} → ${NOME_NO[l.para]}`, qtd: fmt(q) + " tok", novo: true });
     eventos.length = Math.min(eventos.length, 12); renderLog();
     // a reprodução também anima as outras abas (sem mexer nos contadores reais)
-    const papel = (l.de === "sub" || l.para === "sub") ? "subagente" : (l.de === "adv" || l.para === "adv") ? "advisor" : "principal";
-    const familiaL = papel === "subagente" ? famSub : papel === "advisor" ? famAdv : famPrincipal;
+    const fl = [l.de, l.para].find(k => k === "sonnet" || k === "haiku");
+    const papel = fl ? "subagente" : "principal";
+    const familiaL = fl || "opus";
     let sub = null;
     if (papel === "subagente" && CS.length) { const pesos = CS.map(x => Math.sqrt(x.tok)), tt = pesos.reduce((a, b) => a + b, 0); let rr = Math.random() * tt, j = 0; while (rr > pesos[j] && j < CS.length - 1) { rr -= pesos[j]; j++; } sub = CS[j].nome; }
     reagir({ soma: q, partes: [{ papel, familia: familiaL, entrada: 0, saida: q, cache_lido: 0, cache_gravado: 0 }], sub, simulado: true });
@@ -1027,9 +1079,15 @@ const DADOS = /*__DADOS__*/null;
         if (d) { d.modelos[fm] = (d.modelos[fm] || 0) + s; ["entrada", "saida", "cache_lido", "cache_gravado"].forEach(k => { d.tipos[k] += p[k] || 0; }); }
         if (e.semana != null && e.hora != null) { calor[e.semana][e.hora] += s; calorSC[e.semana][e.hora] += s - p.cache_lido; }
       }
-      if (p.papel === "principal") { rajada("voce", "exec", p.entrada + p.cache_gravado, t); rajada("cache", "exec", p.cache_lido, t); setTimeout(() => rajada("exec", "voce", p.saida, t), 500); principal = principal || p; }
-      else if (p.papel === "subagente") { rajada("exec", "sub", p.entrada + p.cache_lido + p.cache_gravado, t); setTimeout(() => rajada("sub", "exec", p.saida, t), 500); }
-      else if (p.papel === "advisor") { chamadasAdv++; rajada("exec", "adv", p.entrada + p.cache_lido, t, true); setTimeout(() => rajada("adv", "exec", p.saida, t, true), 900); }
+      const novo = p.entrada + p.cache_gravado;
+      if (p.papel === "advisor") { chamadasAdv++; { const pe = posicoes().exec || posicoes().sonnet; ondas.push({ x: pe[0], y: pe[1], r: 40, c: COR.critico, t0: t, forte: true }); } }
+      else if (fm === "sonnet" || fm === "haiku") {
+        rajada("voce", "rot", novo, t); setTimeout(() => rajada("rot", fm, novo + p.cache_lido, t), 350);
+        setTimeout(() => rajada(fm, "exec", p.saida, t), 800); setTimeout(() => rajada("exec", "voce", p.saida, t), 1200);
+      } else {
+        rajada("voce", "rot", novo, t); setTimeout(() => rajada("rot", "exec", novo, t), 350); rajada("cache", "exec", p.cache_lido, t);
+        setTimeout(() => rajada("exec", "voce", p.saida, t), 800); principal = principal || p;
+      }
       if (e.dia === isoLocal(new Date())) contarHoje(p.papel, fm);
       const sv = sessaoViva; sv.tokens += s;
       if (p.papel === "principal") { sv.lido += p.cache_lido; sv.base += p.entrada + p.cache_lido + p.cache_gravado; sv.modelo = p.familia; }
@@ -1045,8 +1103,9 @@ const DADOS = /*__DADOS__*/null;
     mensagensVivo++; ultimoEvento = Date.now(); empurrarBaldes(); baldes[baldes.length - 1] += soma;
     energia = Math.min(2.2, energia + .35 + Math.log10(soma + 1) * .12);
     eventos.length = Math.min(eventos.length, 14);
-    const destino = e.partes.some(p => p.papel === "advisor") ? "adv" : e.partes.some(p => p.papel === "subagente") ? "sub" : "exec";
-    setTimeout(() => numeroEm(destino, "+" + fmt(soma), COR[destino === "adv" ? famAdv : destino === "sub" ? famSub : famPrincipal], performance.now()), 600);
+    const fd = (e.partes.find(p => p.familia === "sonnet" || p.familia === "haiku") || {}).familia;
+    const destino = fd || "exec";
+    setTimeout(() => numeroEm(destino, "+" + fmt(soma), COR[fd || "opus"], performance.now()), 600);
     el("k-tot").classList.remove("flash"); void el("k-tot").offsetWidth; el("k-tot").classList.add("flash");
     return { celula: [e.semana, e.hora], info: { soma, partes: e.partes, sub: e.sub, simulado: false } };
   }
@@ -1184,7 +1243,7 @@ const DADOS = /*__DADOS__*/null;
       if (p.t >= 1 && !p.fim) {
         p.fim = true; const l = ligacoes[p.l], [x, y] = pos[l.para];
         if (ondas.length < 40) ondas.push({ x, y, r: raio(l.para), c: COR[l.cor], t0: t, forte: p.forte });
-        if (!VIVO && Math.random() < .05) numeroEm(l.para, "+" + fmt((totDias[idxDia] || 0) * (vals[p.l] / (vals.reduce((a, b) => a + b, 0) || 1)) / 900), COR[l.cor], t);
+        if (!VIVO && mapa === "code" && Math.random() < .05) numeroEm(l.para, "+" + fmt((totDias[idxDia] || 0) * (vals[p.l] / (vals.reduce((a, b) => a + b, 0) || 1)) / 900), COR[l.cor], t);
       }
     });
     particulas = particulas.filter(p => p.t < 1).slice(-420);
@@ -1226,7 +1285,22 @@ const DADOS = /*__DADOS__*/null;
   window.addEventListener("resize", () => { tamanho(); tamanhoOsc(); tamanhoConst(); if (!rodando) estatico(); });
   if (window.ResizeObserver) new ResizeObserver(() => { tamanho(); tamanhoOsc(); tamanhoConst(); if (!rodando) estatico(); }).observe(document.querySelector("main"));
 
-  el("sub-fluxo").textContent = VIVO ? "Ao vivo: cada resposta do Claude Code vira uma rajada na ligação certa, do tamanho dos tokens dela. Sem atividade, o fluxo desacelera." : "A espessura de cada ligação segue os tokens reais do período; a vazão acompanha o dia em reprodução no Monitor.";
+  function textoMapa() {
+    el("sub-fluxo").textContent = mapa === "chat"
+      ? "Método da documentação no Chat e no Cowork: o Sonnet executa a rotina, o Opus aconselha nos pontos de decisão (você troca no seletor) e, no Cowork, o Haiku faz leitura e buscas em subagentes."
+      : "Modelo de agentes do Claude Code: o Opus é o executor fixo; a recomendação por dificuldade manda o que é simples ao Haiku e o que é médio ao Sonnet, em subagente, e o resultado volta ao Opus." + (VIVO ? " Ao vivo, cada resposta real vira uma rajada no caminho do modelo que respondeu." : " A vazão acompanha o dia em reprodução.");
+  }
+  textoMapa();
+  document.querySelectorAll(".seletor-mapa button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.mapa === mapa));
+    b.addEventListener("click", () => {
+      mapa = b.dataset.mapa; ligacoes = mapa === "chat" ? LIG_CHAT : LIG_CODE; indexar();
+      particulas = []; ondas = []; numeros = [];
+      try { localStorage.setItem("claude-plus-mapa", mapa); } catch (e) {}
+      document.querySelectorAll(".seletor-mapa button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mapa === mapa)));
+      textoMapa(); renderLegenda(); if (!rodando) estatico();
+    });
+  });
   el("sub-osc").textContent = VIVO ? "Tokens por segundo reais, últimos 2 minutos." : "Reprodução dos seus dias reais: cada dia passa em 2 segundos.";
   el("nota-osc").textContent = VIVO ? "Média móvel de 5 s. Cada resposta entra no segundo em que o painel a recebeu (consulta a cada 2 s)." : "Ritmo = tokens do dia ÷ 86.400 segundos. Para tempo real, rode o painel ao vivo (python ~/.claude/claude-plus/painel_vivo.py).";
   el("sub-eventos").textContent = VIVO ? "Respostas reais do Claude Code, na ordem em que chegam." : "Simulação no ritmo do dia em reprodução, com tamanhos na proporção real de cada ligação.";

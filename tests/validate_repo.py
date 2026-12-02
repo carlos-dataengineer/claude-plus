@@ -18,7 +18,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 NOME = "eficiencia-plus"
 SKILL = ROOT / "skills" / NOME
-AGENTES = {"explorador": "haiku", "executor-testes": "haiku", "revisor": "sonnet"}
+AGENTES = {"explorador": "inherit", "executor-testes": "inherit", "revisor": "inherit"}
 MARCA = "<!-- claude-plus -->"
 erros: list[str] = []
 
@@ -150,7 +150,7 @@ else:
     ]
     if not any("ativacao/sempre-ativo.md" in c for c in comandos):
         falha("hooks.json: o SessionStart precisa imprimir ativacao/sempre-ativo.md")
-    esperado = {"model": "sonnet", "advisorModel": "opus", "env": {"CLAUDE_CODE_SUBAGENT_MODEL": "haiku"}}
+    esperado = {"model": "opus"}
     if settings != esperado:
         falha("config/settings.json mudou: atualize também uninstall.sh e uninstall.ps1, que retiram essas chaves")
     if "CLAUDE_CODE_SUBAGENT_MODEL_FORCE" in json.dumps(settings):
@@ -185,9 +185,11 @@ if len(bloco) > 2500:
     falha(f"sempre-ativo.md tem {len(bloco)} caracteres; mantenha abaixo de 2500")
 if NOME not in bloco:
     falha(f"sempre-ativo.md precisa citar a skill {NOME}")
-for agente in AGENTES:
-    if agente not in bloco:
-        falha(f"sempre-ativo.md precisa citar o subagente {agente}")
+for termo in ("painel-plus", "Haiku", "Sonnet", "Opus"):
+    if termo not in bloco:
+        falha(f"sempre-ativo.md precisa citar {termo} (regra de recomendação de modelo)")
+if re.search(r"(?i)proativamente", "".join(ler(ROOT / "agents" / f"{a}.md") for a in AGENTES)):
+    falha("agents/: sem 'Use proativamente' (no Claude Code o Claude+ não delega por conta própria)")
 
 # 8. Links locais do README e docs -------------------------------------------
 docs = [ROOT / d for d in ("README.md", "README.en.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md")]

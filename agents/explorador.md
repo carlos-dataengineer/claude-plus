@@ -1,8 +1,8 @@
 ---
 name: explorador
-description: Busca e lê arquivos, documentação e páginas e devolve só um resumo curto com caminhos. Use proativamente para localizar código, ler logs e entender estrutura antes de editar.
+description: Busca e lê arquivos, documentação e páginas e devolve só um resumo curto com caminhos.
 tools: Read, Grep, Glob, Bash
-model: haiku
+model: inherit
 ---
 <!-- claude-plus -->
 

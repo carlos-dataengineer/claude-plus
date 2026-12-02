@@ -21,7 +21,7 @@ irm https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/insta
 curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/main/install.sh | bash
 ```
 
-Para também gravar `model`, `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` no `settings.json`, rode `$env:CLAUDE_PLUS_SETTINGS = '1'` antes do comando no Windows, ou troque o final por `bash -s -- --settings` no macOS/Linux.
+Para fixar o Opus (`"model": "opus"`) e retirar as chaves antigas da v1 no `settings.json`, rode `$env:CLAUDE_PLUS_SETTINGS = '1'` antes do comando no Windows, ou troque o final por `bash -s -- --settings` no macOS/Linux.
 
 O que o instalador faz:
 
@@ -30,7 +30,7 @@ O que o instalador faz:
 | `~/.claude/skills/eficiencia-plus/` e `~/.claude/skills/painel-plus/` | Copia; se já existe uma pasta com o mesmo nome que não é do Claude+, pula e avisa |
 | `~/.claude/agents/*.md` | Copia os 3 subagentes; um arquivo com o mesmo nome que não é do Claude+ fica intacto |
 | `~/.claude/CLAUDE.md` | Grava a regra padrão no bloco `claude-plus:inicio` / `claude-plus:fim` (backup antes; rodar de novo não duplica) |
-| `~/.claude/settings.json` | Só com `--settings`: mescla as 3 chaves e mantém o resto (backup antes) |
+| `~/.claude/settings.json` | Só com `--settings`: grava `"model": "opus"`, retira `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` da v1 e mantém o resto (backup antes) |
 | `~/.claude/claude-plus/` | Copia o gerador do painel e já gera `painel.html` com o seu uso real |
 
 > **Atenção ao `CLAUDE_CODE_SUBAGENT_MODEL=haiku`.** Ele vale para **todo** subagente que não declara `model:` no próprio arquivo, inclusive os seus e os de plugins. Se você tem agentes que precisam de um modelo mais forte, declare `model:` neles ou deixe essa variável de fora. Os subagentes do Claude+ já declaram o modelo e funcionam sem ela. O painel lista quem seria afetado.
@@ -42,11 +42,7 @@ O que o instalador faz:
 3. Mescle [`config/settings.json`](../config/settings.json) no seu `~/.claude/settings.json` (leia o aviso acima):
 
    ```json
-   {
-     "model": "sonnet",
-     "advisorModel": "opus",
-     "env": { "CLAUDE_CODE_SUBAGENT_MODEL": "haiku" }
-   }
+   { "model": "opus" }
    ```
 
 4. Copie `skills/eficiencia-plus/` e `skills/painel-plus/` para `~/.claude/skills/`.
@@ -60,8 +56,8 @@ Reinicie a sessão (o `CLAUDE.md` só vale a partir de `/clear`, `/compact` ou r
 
 | Comando | Esperado |
 |---|---|
-| `/advisor opus` | `Advisor set to` seguido do modelo, e depois a notificação "Advisor Tool (experimental) is on" |
-| `/advisor` | Mostra o advisor atual |
+| `/model` | O modelo da sessão (Opus) |
+| Uma tarefa nova | A mensagem curta recomendando Haiku, Sonnet ou Opus |
 | `/tasks` | Depois de um subagente rodar, mostra o modelo real dele |
 | `/usage` | Uso por modelo e a linha `Prompt cache (main)` |
 | `/painel-plus` | Atualiza o painel de tokens e abre como artefato |

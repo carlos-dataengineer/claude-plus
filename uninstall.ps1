@@ -58,9 +58,10 @@ function Uninstall-ClaudePlus {
     if ($raw.Trim()) {
       $cur = $raw | ConvertFrom-Json
       $changed = $false
-      $ours = @{ 'model' = 'sonnet'; 'advisorModel' = 'opus' }
-      foreach ($k in $ours.Keys) {
-        if ($cur.PSObject.Properties[$k] -and $cur.$k -eq $ours[$k]) { $cur.PSObject.Properties.Remove($k); $changed = $true }
+      # chaves que o Claude+ grava ou ja gravou (v2: model opus; v1: model sonnet, advisorModel opus)
+      foreach ($par in @(@('model', 'opus'), @('model', 'sonnet'), @('advisorModel', 'opus'))) {
+        $k = $par[0]
+        if ($cur.PSObject.Properties[$k] -and $cur.$k -eq $par[1]) { $cur.PSObject.Properties.Remove($k); $changed = $true }
       }
       if ($cur.PSObject.Properties['env'] -and $cur.env.PSObject.Properties['CLAUDE_CODE_SUBAGENT_MODEL'] -and $cur.env.CLAUDE_CODE_SUBAGENT_MODEL -eq 'haiku') {
         $cur.env.PSObject.Properties.Remove('CLAUDE_CODE_SUBAGENT_MODEL'); $changed = $true

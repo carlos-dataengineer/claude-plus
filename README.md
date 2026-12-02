@@ -33,6 +33,15 @@ A resposta que a Anthropic documentou é simples e contraintuitiva: **não escol
 
 > O modelo barato dirige o trabalho de ponta a ponta. O modelo forte só é chamado nos momentos que decidem o resultado. Ler e buscar vão para um modelo pequeno, longe do seu contexto principal.
 
+## Onde cada regra vale (v2)
+
+| Ambiente | Regra |
+|---|---|
+| **Claude Code** | **Opus fixo.** No início de cada tarefa nova, uma mensagem curta recomenda o modelo pela dificuldade (simples → Haiku, média → Sonnet, complexa → Opus) e você escolhe. Sonnet ou Haiku rodam em subagente; o resultado volta ao Opus. Sem advisor. |
+| **Chat e Cowork** | Método da documentação da Anthropic: **Sonnet executa, Opus aconselha, Haiku nos subagentes**, guiado pela skill (ela indica a hora do Opus e você troca no seletor). |
+
+O restante desta página descreve o método da documentação, que vale no Chat e no Cowork.
+
 ## A ideia em 30 segundos
 
 <div align="center">
@@ -83,11 +92,11 @@ curl -fsSL https://raw.githubusercontent.com/carlos-dataengineer/claude-plus/mai
 
 | bash | PowerShell | Efeito |
 |---|---|---|
-| `--settings` | `CLAUDE_PLUS_SETTINGS=1` | Grava `model`, `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` (backup antes; leia a [armadilha 4](#%EF%B8%8F-armadilhas-que-custam-caro)) |
+| `--settings` | `CLAUDE_PLUS_SETTINGS=1` | Fixa o Opus (`"model": "opus"`) e retira as chaves da v1 (`advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL`), com backup antes |
 | `--no-agents` | `CLAUDE_PLUS_NO_AGENTS=1` | Não instala os subagentes |
 | `--no-always-on` | `CLAUDE_PLUS_NO_ALWAYS_ON=1` | Não escreve a regra no `CLAUDE.md` (a skill só age quando chamada) |
 | `--no-painel` | `CLAUDE_PLUS_NO_PAINEL=1` | Não instala nem gera o painel |
-| `--ref v1.4.1` | `CLAUDE_PLUS_REF=v1.4.1` | Instala uma versão específica |
+| `--ref v2.0.0` | `CLAUDE_PLUS_REF=v2.0.0` | Instala uma versão específica |
 
 Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes-claude-plus.bak`) antes da primeira alteração; no `CLAUDE.md`, só mexe dentro do bloco `<!-- claude-plus:inicio ... -->` / `<!-- claude-plus:fim -->`; não sobrescreve skill, subagente ou pasta com o mesmo nome que não seja do Claude+; pode rodar de novo para atualizar, sem duplicar nada.
 
@@ -95,8 +104,8 @@ Cuidados do instalador: faz backup do `CLAUDE.md` e do `settings.json` (`*.antes
 
 | Comando | O que você deve ver |
 |---|---|
-| `/advisor opus` | Liga o conselheiro (dispensável se usou `--settings`) |
-| `/advisor` | O advisor atual (`opus`) |
+| `/model` | O modelo da sessão (Opus) |
+| Uma tarefa nova | A mensagem curta recomendando Haiku, Sonnet ou Opus |
 | `/tasks` | O modelo real de cada subagente |
 | `/usage` | Custo por modelo e a linha `Prompt cache (main)` |
 | `/painel-plus` | O painel de tokens, aberto como artefato |
@@ -110,7 +119,7 @@ Passo a passo, instalação manual e verificação: [docs/guia-rapido.md](docs/g
 /plugin install claude-plus@claude-plus
 ```
 
-O plugin traz as skills, os subagentes, o gerador do painel e um gancho que liga a regra padrão no início de cada sessão. Ele não altera o `settings.json`.
+O plugin traz as skills, os subagentes, o gerador do painel e um gancho que liga a regra padrão no início de cada sessão. Ele não altera o `settings.json`; para fixar o Opus, use o instalador com `--settings` ou `/model opus`.
 
 ### No app ou no site do Claude (claude.ai, Cowork)
 
@@ -127,7 +136,7 @@ O painel lê os registros locais do Claude Code e mostra, com os **seus** númer
 
 | Aba | O que mostra |
 |---|---|
-| **Ao vivo** | Indicadores (período, hoje, cache, subagentes, advisor) e o fluxo você → executor → advisor, subagentes e cache, com rastros, tracejado correndo, ondas de chegada, anéis orbitais e varredura de radar |
+| **Ao vivo** | Indicadores e o fluxo com **seletor de mapa**: *Claude Code* (Você → Recomendação → Opus, com Sonnet e Haiku em subagente, dados reais) ou *Chat e Cowork* (método Sonnet → Opus → Haiku, ilustrativo). Antes: o fluxo você → executor → advisor, subagentes e cache, com rastros, tracejado correndo, ondas de chegada, anéis orbitais e varredura de radar |
 | **Consumo** | Hoje, esta semana, semana passada e média por dia; metas diária e semanal com barra, projeção de fechamento e alerta; consumo diário (30 dias), por semana, composição de hoje e mapa de calor dia da semana × hora |
 | **Monitor** | Ao vivo: tokens por segundo reais dos últimos 2 minutos e log de respostas reais. No artefato: reprodução do período e eventos simulados (identificados) |
 | **Distribuição** | Tipos de token por papel e por modelo, linha do tempo por modelo e taxa de cache por dia |
@@ -145,7 +154,7 @@ Privacidade: o painel usa só números, nomes de modelo, data e hora e tipos de 
 
 Movimento: o painel respeita a opção do sistema de reduzir animações. Se ela estiver ligada (no Windows, "Mostrar animações" desligado), clique em **ativar movimento** no topo; a escolha fica salva no navegador.
 
-## 🧠 Como funciona
+## 🧠 Como funciona (método para Chat e Cowork)
 
 ### Quando o Opus é chamado
 
@@ -209,12 +218,12 @@ claude-plus/
 │   ├── eficiencia-plus/       # Skill "Claude+" com o mapa completo (SKILL.md)
 │   └── painel-plus/           # Skill que gera e abre o painel de tokens como artefato
 ├── agents/                    # Subagentes prontos
-│   ├── explorador.md          #   Haiku · busca e leitura
-│   ├── executor-testes.md     #   Haiku · roda testes, relata só as falhas
-│   └── revisor.md             #   Sonnet · revisão de código
+│   ├── explorador.md          #   herda o modelo da sessão · busca e leitura
+│   ├── executor-testes.md     #   herda o modelo da sessão · roda testes
+│   └── revisor.md             #   herda o modelo da sessão · revisão de código
 ├── painel/                    # gerar_painel.py, painel_vivo.py e painel_modelo.html
 ├── ativacao/sempre-ativo.md   # A regra padrão gravada no ~/.claude/CLAUDE.md
-├── config/settings.json       # Sonnet + advisor Opus + subagentes em Haiku
+├── config/settings.json       # Opus fixo no Claude Code
 ├── docs/                      # Guia rápido, como funciona e FAQ
 ├── Documentação de Uso/       # Resumo de cada página oficial (7 fontes) + índice
 ├── assets/                    # As ilustrações (SVG) deste README
@@ -225,15 +234,11 @@ claude-plus/
 └── tests/validate_repo.py     # Validação usada no CI
 ```
 
-### A configuração em um olhar
+### A configuração do Claude Code em um olhar
 
 ```json
 {
-  "model": "sonnet",
-  "advisorModel": "opus",
-  "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"
-  }
+  "model": "opus"
 }
 ```
 

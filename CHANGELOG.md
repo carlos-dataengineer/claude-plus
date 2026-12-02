@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+## [2.0.0] - 2026-12-02
+
+### Mudança de comportamento
+- **Claude Code: Opus fixo.** O instalador (`--settings`) grava `"model": "opus"` e retira `advisorModel` e `CLAUDE_CODE_SUBAGENT_MODEL` da v1 (backup em `settings.json.antes-claude-plus-2.0.bak`). Os subagentes do Claude+ passam a herdar o modelo da sessão.
+- **Recomendação de modelo por dificuldade** no Claude Code: uma mensagem curta no início de cada tarefa nova (simples → Haiku, média → Sonnet, complexa → Opus) e o usuário escolhe; Sonnet ou Haiku rodam em subagente.
+- **Os padrões da documentação (Sonnet executa, Opus aconselha, Haiku nos subagentes) valem só no Chat e no Cowork**, como método guiado pela skill.
+
+### Alterado
+- Painel: o fluxo mostra o modelo de agentes (Você → Recomendação → Opus; Sonnet e Haiku em subagente; resultados voltam ao Opus). Alertas conferem as regras novas (Opus fixo, advisor desligado, sem variável de subagentes).
+- Seletor de mapa no fluxo: Claude Code (dados reais) ou Chat e Cowork (método, ilustrativo).
+- Skill `eficiencia-plus` com a seção 0 por ambiente; documentação atualizada.
+
 ## [1.4.1] - 2026-12-01
 
 ### Alterado

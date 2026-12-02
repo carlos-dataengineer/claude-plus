@@ -52,25 +52,26 @@ if [ -f "$file" ] && grep -q "<!-- claude-plus:inicio" "$file"; then
 fi
 
 settings="$CLAUDE_DIR/settings.json"
-if [ -f "$settings" ] && grep -q "CLAUDE_CODE_SUBAGENT_MODEL\|advisorModel" "$settings"; then
+if [ -f "$settings" ] && grep -q "CLAUDE_CODE_SUBAGENT_MODEL\|advisorModel\|\"model\"" "$settings"; then
   for c in python3 python; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' >/dev/null 2>&1; then
       tmpdir="$(mktemp -d)"
-      printf '{"model":"sonnet","advisorModel":"opus","env":{"CLAUDE_CODE_SUBAGENT_MODEL":"haiku"}}' > "$tmpdir/nosso.json"
+      # chaves que o Claude+ grava ou já gravou (v2: model opus; v1: model sonnet, advisorModel opus, subagentes haiku)
+      printf '[["model","opus"],["model","sonnet"],["advisorModel","opus"],["env.CLAUDE_CODE_SUBAGENT_MODEL","haiku"]]' > "$tmpdir/nosso.json"
       cat > "$tmpdir/tirar.py" <<'PY'
 import json, sys
 from pathlib import Path
-alvo = Path(sys.argv[1]); nosso = json.loads(Path(sys.argv[2]).read_text())
+alvo = Path(sys.argv[1]); pares = json.loads(Path(sys.argv[2]).read_text())
 atual = json.loads(alvo.read_text(encoding="utf-8-sig") or "{}")
 mudou = False
-for k, v in nosso.items():
-    if k == "env" and isinstance(atual.get("env"), dict):
-        for ek, ev in v.items():
-            if atual["env"].get(ek) == ev:
-                del atual["env"][ek]; mudou = True
-        if not atual["env"]:
-            del atual["env"]
-    elif k != "env" and atual.get(k) == v:
+for k, v in pares:
+    if k.startswith("env."):
+        env = atual.get("env")
+        if isinstance(env, dict) and env.get(k[4:]) == v:
+            del env[k[4:]]; mudou = True
+            if not env:
+                del atual["env"]
+    elif atual.get(k) == v:
         del atual[k]; mudou = True
 if mudou:
     if atual:

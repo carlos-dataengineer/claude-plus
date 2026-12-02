@@ -1,8 +1,8 @@
 ---
 name: executor-testes
-description: Roda a suíte de testes, linters ou builds e relata só as falhas com a mensagem de erro. Use proativamente depois de alterar código, para não encher o contexto principal com a saída completa.
+description: Roda a suíte de testes, linters ou builds e relata só as falhas com a mensagem de erro.
 tools: Bash, Read, Grep, Glob
-model: haiku
+model: inherit
 ---
 <!-- claude-plus -->
 

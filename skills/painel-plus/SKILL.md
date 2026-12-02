@@ -3,7 +3,7 @@ name: painel-plus
 description: "Painel Claude+: abre o painel de tokens do Claude Code em abas (ao vivo, consumo diário e semanal com metas, monitor, distribuição, advisor e subagentes, configuração, sessões). Gera o artefato e liga o painel ao vivo local, que reage em tempo real. Use quando pedirem o painel do Claude+, painel de tokens, consumo do dia ou da semana, metas de tokens, para onde foram os tokens, gasto por modelo, cache ou advisor."
 license: MIT
 metadata:
-  version: 1.4.1
+  version: 2.0.0
 ---
 
 # Painel Claude+
@@ -24,7 +24,7 @@ Há dois modos, com a mesma página em abas:
 2. **Artefato**: rode `python "<pasta>/gerar_painel.py" --artefato` (opções: `--dias 7`, `--saida <arquivo>`; sem `--saida`, grava `~/.claude/claude-plus/painel-artefato.html`) e publique o arquivo com a ferramenta Artifact (ícone `chart`). Se já houver um artefato do painel nesta conversa, publique o mesmo caminho para manter o link.
 3. **Ao vivo**: verifique `http://127.0.0.1:47850/api/saude`. Se não responder, inicie `python "<pasta>/painel_vivo.py"` em segundo plano (é um servidor que fica rodando; use a forma de iniciar servidores da sua sessão, por exemplo `preview_start` com uma entrada no `.claude/launch.json`, e nunca espere ele terminar). Abra `http://127.0.0.1:47850` no navegador embutido, se houver, ou passe o link. Para encerrar: `python "<pasta>/painel_vivo.py" --parar`.
 4. Se a ferramenta de artefato não existir, faça só o passo 3 (ou abra `~/.claude/claude-plus/painel.html`).
-5. Responda em poucas linhas: consumo de hoje e da semana contra as metas, a maior fonte de gasto, a taxa de cache, se leitura e testes estão em Haiku e os alertas em vermelho, com a ação concreta de cada um (detalhes na skill `eficiencia-plus`).
+5. Responda em poucas linhas: consumo de hoje e da semana contra as metas, a maior fonte de gasto, a taxa de cache, a mistura de modelos de hoje e os alertas em vermelho, com a ação concreta de cada um (detalhes na skill `eficiencia-plus`).
 
 ## Metas
 

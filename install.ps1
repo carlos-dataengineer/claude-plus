@@ -144,6 +144,18 @@ function Install-ClaudePlus {
         if (-not (Test-Path $backup)) { [IO.File]::WriteAllText($backup, $raw, $Utf8) }
       }
       if ($null -eq $cur) { $cur = New-Object PSObject }
+      # Retira as chaves da v1 do Claude+ (advisorModel opus e subagentes haiku), com backup proprio
+      $temAdv = $cur.PSObject.Properties['advisorModel'] -and $cur.advisorModel -eq 'opus'
+      $temEnv = $cur.PSObject.Properties['env'] -and $cur.env.PSObject.Properties['CLAUDE_CODE_SUBAGENT_MODEL'] -and $cur.env.CLAUDE_CODE_SUBAGENT_MODEL -eq 'haiku'
+      if ($temAdv -or $temEnv) {
+        $backup2 = "$file.antes-claude-plus-2.0.bak"
+        if (-not (Test-Path $backup2)) { [IO.File]::WriteAllText($backup2, $raw, $Utf8) }
+        if ($temAdv) { $cur.PSObject.Properties.Remove('advisorModel') }
+        if ($temEnv) {
+          $cur.env.PSObject.Properties.Remove('CLAUDE_CODE_SUBAGENT_MODEL')
+          if (@($cur.env.PSObject.Properties).Count -eq 0) { $cur.PSObject.Properties.Remove('env') }
+        }
+      }
       foreach ($p in $ours.PSObject.Properties) {
         if ($p.Name -eq 'env') {
           if (-not $cur.PSObject.Properties['env']) { $cur | Add-Member -NotePropertyName 'env' -NotePropertyValue (New-Object PSObject) }
@@ -160,7 +172,7 @@ function Install-ClaudePlus {
       # Evita o defeito do PowerShell 5.1 que serializa listas como {"value":[...],"Count":n}
       Remove-TypeData System.Array -ErrorAction SilentlyContinue
       [IO.File]::WriteAllText($file, ($cur | ConvertTo-Json -Depth 64) + "`n", $Utf8)
-      Write-Host "  ok Settings ajustado em $file (model sonnet, advisorModel opus, subagentes haiku)" -ForegroundColor Green
+      Write-Host "  ok Settings ajustado em $file (model opus; chaves antigas do Claude+ retiradas)" -ForegroundColor Green
     }
 
     # 6. Painel de tokens -----------------------------------------------------
@@ -203,8 +215,8 @@ function Install-ClaudePlus {
   Write-Host ''
   Write-Host '  Pronto! Abra uma sessao nova do Claude Code.' -ForegroundColor White
   if (-not $Settings) {
-    Write-Host '  Para usar Sonnet como principal, Opus como advisor e Haiku nos subagentes,'
-    Write-Host '  rode de novo com -Settings (ou $env:CLAUDE_PLUS_SETTINGS=1) ou digite /advisor opus numa sessao.'
+    Write-Host '  Para fixar o Opus no Claude Code (regra do Claude+ v2),'
+    Write-Host '  rode de novo com -Settings (ou $env:CLAUDE_PLUS_SETTINGS=1) ou digite /model opus numa sessao.'
   }
   Write-Host '  Painel de tokens: digite /painel-plus no Claude Code (abre o artefato e o modo ao vivo).'
   Write-Host '  Painel ao vivo direto: python ~\.claude\claude-plus\painel_vivo.py  ->  http://127.0.0.1:47850'

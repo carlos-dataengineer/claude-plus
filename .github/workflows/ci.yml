@@ -48,7 +48,7 @@ jobs:
           mkdir -p "$CLAUDE_PLUS_HOME/.claude/agents"
           printf '# Minhas regras\n\nSou professora.\n' > "$CLAUDE_PLUS_HOME/.claude/CLAUDE.md"
           printf -- '---\nname: revisor\ndescription: meu revisor\n---\nMeu.\n' > "$CLAUDE_PLUS_HOME/.claude/agents/revisor.md"
-          printf '{"theme":"dark","permissions":{"allow":["Bash(ls)"]},"env":{"FOO":"1"}}\n' > "$CLAUDE_PLUS_HOME/.claude/settings.json"
+          printf '{"theme":"dark","permissions":{"allow":["Bash(ls)"]},"model":"sonnet","advisorModel":"opus","env":{"FOO":"1","CLAUDE_CODE_SUBAGENT_MODEL":"haiku"}}\n' > "$CLAUDE_PLUS_HOME/.claude/settings.json"
       - name: Instalar duas vezes (idempotente)
         run: bash install.sh --settings && bash install.sh --settings
       - name: Conferir
@@ -64,11 +64,12 @@ jobs:
           test "$(grep -c 'claude-plus:inicio' "$H/CLAUDE.md")" = 1
           grep -q 'Sou professora' "$H/CLAUDE.md"
           test -f "$H/CLAUDE.md.antes-claude-plus.bak"
+          test -f "$H/settings.json.antes-claude-plus-2.0.bak"
           python3 - "$H/settings.json" <<'PY'
           import json, sys
           s = json.load(open(sys.argv[1]))
-          assert s["model"] == "sonnet" and s["advisorModel"] == "opus", s
-          assert s["env"] == {"FOO": "1", "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"}, s
+          assert s["model"] == "opus" and "advisorModel" not in s, s
+          assert s["env"] == {"FOO": "1"}, s
           assert s["theme"] == "dark" and s["permissions"]["allow"] == ["Bash(ls)"], s
           PY
       - name: Desinstalar
@@ -101,7 +102,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force "$env:CLAUDE_PLUS_HOME\.claude\agents" | Out-Null
           Set-Content -Path "$env:CLAUDE_PLUS_HOME\.claude\CLAUDE.md" -Value "# Minhas regras`n`nSou professora." -Encoding ascii
-          Set-Content -Path "$env:CLAUDE_PLUS_HOME\.claude\settings.json" -Value '{"theme":"dark","permissions":{"allow":["Bash(ls)"]},"env":{"FOO":"1"}}' -Encoding ascii
+          Set-Content -Path "$env:CLAUDE_PLUS_HOME\.claude\settings.json" -Value '{"theme":"dark","permissions":{"allow":["Bash(ls)"]},"model":"sonnet","advisorModel":"opus","env":{"FOO":"1","CLAUDE_CODE_SUBAGENT_MODEL":"haiku"}}' -Encoding ascii
           .\install.ps1 -Settings
           .\install.ps1 -Settings
       - name: Conferir e desinstalar
@@ -115,7 +116,7 @@ jobs:
           $c = Get-Content "$H\CLAUDE.md" -Raw -Encoding UTF8
           if (([regex]::Matches($c, 'claude-plus:inicio')).Count -ne 1) { throw 'bloco duplicado ou ausente' }
           if ($c -notmatch 'Sou professora') { throw 'conteudo do usuario perdido' }
-          python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')); assert s['model']=='sonnet' and s['advisorModel']=='opus', s; assert s['env']=={'FOO':'1','CLAUDE_CODE_SUBAGENT_MODEL':'haiku'}, s; assert s['permissions']['allow']==['Bash(ls)'], s" "$H\settings.json"
+          python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')); assert s['model']=='opus' and 'advisorModel' not in s, s; assert s['env']=={'FOO':'1'}, s; assert s['permissions']['allow']==['Bash(ls)'], s" "$H\settings.json"
           if ($LASTEXITCODE -ne 0) { throw 'settings.json errado' }
           .\uninstall.ps1
           $c = Get-Content "$H\CLAUDE.md" -Raw -Encoding UTF8
